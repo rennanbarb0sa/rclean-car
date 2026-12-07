@@ -172,6 +172,31 @@ public class MainActivity extends Activity {
         handler.post(ticker);
         Cleaner.maybeClean(this, () -> handler.post(this::updateRam));
         if (!Debloat.wasPrompted(this)) handler.postDelayed(this::offerDebloat, 2500);
+        handler.postDelayed(this::offerPendingUpdate, 1500);
+    }
+
+    private String offeredUpdate;
+
+    /** Sem root: quando já tem versão baixada, pergunta se quer instalar (com a tela do Android). */
+    private void offerPendingUpdate() {
+        if (!inForeground || !Updater.hasPending(this)) return;
+        final String name = Updater.pendingName(this);
+        if (name.equals(offeredUpdate)) return;
+        final Context app = getApplicationContext();
+        bg.execute(() -> {
+            if (Root.isAvailable()) return; // com root ela instala sozinha
+            handler.post(() -> {
+                if (!inForeground || isFinishing()) return;
+                offeredUpdate = name;
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.update_ready_title)
+                        .setMessage(getString(R.string.update_ready_msg, name))
+                        .setPositiveButton(R.string.update_install, (d, w) ->
+                                bg.execute(() -> Updater.installWithSystem(app)))
+                        .setNegativeButton(R.string.update_later, null)
+                        .show();
+            });
+        });
     }
 
     @Override
@@ -517,6 +542,10 @@ public class MainActivity extends Activity {
         if (!inForeground || Debloat.wasPrompted(this)) return;
         final Context app = getApplicationContext();
         bg.execute(() -> {
+            if (!Root.isAvailable()) {
+                Debloat.setPrompted(app); // sem root: fica no menu Mais… com os comandos do ADB
+                return;
+            }
             final List<AppList.Entry> targets = Debloat.findTargets(app);
             handler.post(() -> {
                 if (targets.isEmpty()) {
@@ -546,13 +575,32 @@ public class MainActivity extends Activity {
     }
 
     private void forceDebloatDialog() {
-        getSharedPreferences("debloat", MODE_PRIVATE).edit().putBoolean("prompted", false).apply();
-        offerDebloat();
         final Context app = getApplicationContext();
         bg.execute(() -> {
-            if (Debloat.findTargets(app).isEmpty()) {
-                handler.post(() -> Toast.makeText(app, R.string.debloat_none, Toast.LENGTH_LONG).show());
-            }
+            final List<AppList.Entry> targets = Debloat.findTargets(app);
+            final boolean root = Root.isAvailable();
+            handler.post(() -> {
+                if (targets.isEmpty()) {
+                    Toast.makeText(app, R.string.debloat_none, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (root) {
+                    getSharedPreferences("debloat", MODE_PRIVATE).edit().putBoolean("prompted", false).apply();
+                    offerDebloat();
+                    return;
+                }
+                final String cmds = Debloat.adbCommands(targets);
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.debloat_adb_title)
+                        .setMessage(getString(R.string.debloat_adb_msg, cmds))
+                        .setPositiveButton(R.string.copy, (d, w) -> {
+                            android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmds));
+                            Toast.makeText(app, R.string.copied, Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton(R.string.close, null)
+                        .show();
+            });
         });
     }
 

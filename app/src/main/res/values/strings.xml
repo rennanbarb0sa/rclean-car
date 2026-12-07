@@ -46,6 +46,19 @@
     <string name="update_no_root">Baixei a versão %1$s, mas não consegui instalar (sem root)</string>
     <string name="update_bad_sig">Atualização recusada: assinatura diferente da instalada</string>
     <string name="update_error">Não foi possível atualizar: %1$s</string>
+    <string name="update_confirm">Versão %1$s baixada. Toque em Instalar na tela do Android.</string>
+    <string name="update_ready_title">Atualização pronta</string>
+    <string name="update_ready_msg">A versão %1$s do RClean Car já foi baixada. Instalar agora?\n\n(Na primeira vez o Android pode pedir para permitir que o RClean Car instale apps.)</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_later">Depois</string>
+
+    <!-- Desativar sem root -->
+    <string name="debloat_adb_title">Desativar pelo ADB</string>
+    <string name="debloat_adb_msg">Esta central não libera root para apps. Para desativar, rode estes comandos pelo ADB (no S24 com o app Bugjaeger, ou no PC):\n\n%1$s</string>
+    <string name="copy">Copiar</string>
+    <string name="copied">Comandos copiados</string>
+    <string name="jarvis_overlay_button">Permitir abrir por cima de outros apps</string>
+    <string name="jarvis_permissions_button">Permitir microfone e ligações</string>
 
     <!-- Desativar apps pesados -->
     <string name="debloat_title">Desativar apps pesados</string>
@@ -72,7 +85,7 @@
     <string name="jarvis_download_fail">Não consegui baixar: %1$s</string>
     <string name="jarvis_model_ok">Voz instalada. O Jarvis está pronto.</string>
     <string name="jarvis_model_missing">A voz ainda não foi baixada. Baixe uma vez, de preferência no Wi-Fi.</string>
-    <string name="jarvis_overlay_missing">Falta permitir \"abrir por cima de outros apps\". Toque aqui.</string>
+    <string name="jarvis_overlay_missing">Falta permitir \"abrir por cima de outros apps\" (botão abaixo), para o Jarvis aparecer quando você estiver em outro app.</string>
     <string name="jarvis_need_model">Baixe a voz primeiro</string>
     <string name="jarvis_test">Testar agora</string>
     <string name="jarvis_contacts_section">Contatos favoritos</string>

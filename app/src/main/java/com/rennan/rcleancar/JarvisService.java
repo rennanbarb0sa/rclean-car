@@ -155,6 +155,13 @@ public class JarvisService extends Service implements RecognitionListener {
         } catch (Exception e) {
             paused = false;
         }
+        // Se o Android bloqueou a abertura (falta "abrir por cima de outros apps"), volta a ouvir.
+        handler.postDelayed(() -> {
+            if (!JarvisActivity.running) {
+                paused = false;
+                refresh();
+            }
+        }, 4000);
     }
 
     // ---------- Vosk ----------

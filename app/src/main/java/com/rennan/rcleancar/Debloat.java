@@ -76,6 +76,16 @@ final class Debloat {
         return count;
     }
 
+    /** Comandos para desativar pelo ADB quando não há root. */
+    static String adbCommands(List<AppList.Entry> targets) {
+        StringBuilder sb = new StringBuilder();
+        for (AppList.Entry e : targets) {
+            if (!SAFE_PKG.matcher(e.pkg).matches()) continue;
+            sb.append("adb shell pm disable-user --user 0 ").append(e.pkg).append("   # ").append(e.label).append('\n');
+        }
+        return sb.toString().trim();
+    }
+
     static boolean wasPrompted(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("prompted", false);
     }

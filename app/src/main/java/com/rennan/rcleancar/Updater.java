@@ -1,7 +1,10 @@
 package com.rennan.rcleancar;
 
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -14,6 +17,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -104,8 +108,19 @@ final class Updater {
         return name;
     }
 
+    /** Existe uma versão baixada e conferida, esperando para instalar? */
+    static boolean hasPending(Context c) {
+        return pendingFile(c).exists()
+                && c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_PENDING_CODE, 0) > BuildConfig.VERSION_CODE;
+    }
+
+    static String pendingName(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_PENDING_NAME, "");
+    }
+
     /**
-     * Instala a atualização baixada, se houver.
+     * Instala a atualização baixada via root (sem perguntar), se houver root.
+     * Sem root, retorna false e a tela inicial oferece instalar com a confirmação do Android.
      * @param force true = instala já (pedido do usuário, boot ou tela apagada).
      */
     static synchronized boolean installPending(Context c, boolean force) {
@@ -131,7 +146,42 @@ final class Updater {
                 + " && pm install -r " + tmp
                 + "; rc=$?; rm -f " + tmp + "; exit $rc";
         // Se der certo, o Android fecha este app para trocar a versão.
-        return Root.run(cmd, 180);
+        return Root.run(cmd, 120);
+    }
+
+    /**
+     * Instala pelo instalador do próprio Android: aparece a tela "Instalar?" e o usuário confirma.
+     * Funciona sem root. Rodar fora da thread principal.
+     */
+    static boolean installWithSystem(Context c) {
+        File apk = pendingFile(c);
+        if (!hasPending(c) || !isTrusted(c, apk)) return false;
+        PackageInstaller installer = c.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params =
+                new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(c.getPackageName());
+        PackageInstaller.Session session = null;
+        try {
+            int id = installer.createSession(params);
+            session = installer.openSession(id);
+            try (InputStream in = new FileInputStream(apk);
+                 OutputStream out = session.openWrite("rclean-car", 0, apk.length())) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) != -1) out.write(b, 0, n);
+                session.fsync(out);
+            }
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+            PendingIntent result = PendingIntent.getBroadcast(c, id, new Intent(c, InstallReceiver.class), flags);
+            session.commit(result.getIntentSender());
+            return true;
+        } catch (Exception e) {
+            if (session != null) session.abandon();
+            return false;
+        } finally {
+            if (session != null) session.close();
+        }
     }
 
     /** Apaga o APK baixado quando ele já foi instalado ou não serve mais. */
@@ -148,6 +198,7 @@ final class Updater {
             String name = checkAndDownload(c);
             if (name == null) return c.getString(R.string.up_to_date);
             if (installPending(c, true)) return c.getString(R.string.update_installing, name);
+            if (installWithSystem(c)) return c.getString(R.string.update_confirm, name);
             return c.getString(R.string.update_no_root, name);
         } catch (SecurityException e) {
             return e.getMessage();

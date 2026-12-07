@@ -32,6 +32,9 @@ import java.util.Random;
  * Usa o reconhecimento do Google (precisa de internet); sem internet, usa o Vosk offline.
  */
 public class JarvisActivity extends Activity {
+    /** true enquanto a tela do Jarvis está aberta (o serviço usa para saber se abriu). */
+    static volatile boolean running;
+
     private static final String[] GREETINGS = {
             "Pois não, senhor?", "Às suas ordens, senhor.", "Estou ouvindo, senhor.", "Sim, senhor?"
     };
@@ -52,6 +55,7 @@ public class JarvisActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        running = true;
         JarvisService.setPaused(true);
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         buildUi();
@@ -303,6 +307,7 @@ public class JarvisActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        running = false;
         handler.removeCallbacksAndMessages(null);
         stopRecognizers();
         if (tts != null) {

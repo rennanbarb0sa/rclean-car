@@ -31,6 +31,7 @@ public class JarvisSettingsActivity extends Activity {
     private Button downloadButton;
     private LinearLayout contactsBox;
     private Switch enabledSwitch;
+    private Button overlayButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +64,11 @@ public class JarvisSettingsActivity extends Activity {
         downloadButton = button(getString(R.string.jarvis_download), v -> downloadModel());
         col.addView(downloadButton);
 
+        col.addView(button(getString(R.string.jarvis_permissions_button), v -> requestPermissions(
+                new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE}, REQ_MIC)));
+        overlayButton = button(getString(R.string.jarvis_overlay_button), v -> openOverlaySettings());
+        col.addView(overlayButton);
+
         col.addView(button(getString(R.string.jarvis_test), v -> {
             if (!VoskModel.isInstalled(this)) {
                 Toast.makeText(this, R.string.jarvis_need_model, Toast.LENGTH_LONG).show();
@@ -90,7 +96,9 @@ public class JarvisSettingsActivity extends Activity {
         new Thread(() -> {
             Jarvis.grantWithRoot(app);
             runOnUiThread(() -> {
-                if (!Jarvis.hasMic(this)) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+                if (!Jarvis.hasMic(this)) {
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE}, REQ_MIC);
+                }
                 refresh();
             });
         }).start();
@@ -112,12 +120,9 @@ public class JarvisSettingsActivity extends Activity {
         boolean installed = VoskModel.isInstalled(this);
         modelStatus.setText(installed ? R.string.jarvis_model_ok : R.string.jarvis_model_missing);
         downloadButton.setVisibility(installed ? View.GONE : View.VISIBLE);
-        if (!Jarvis.canDrawOverApps(this)) {
-            modelStatus.append("\n" + getString(R.string.jarvis_overlay_missing));
-            modelStatus.setOnClickListener(v -> openOverlaySettings());
-        } else {
-            modelStatus.setOnClickListener(null);
-        }
+        boolean overlay = Jarvis.canDrawOverApps(this);
+        if (!overlay) modelStatus.append("\n" + getString(R.string.jarvis_overlay_missing));
+        overlayButton.setVisibility(overlay ? View.GONE : View.VISIBLE);
         renderContacts();
     }
 

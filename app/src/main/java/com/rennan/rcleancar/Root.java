@@ -5,11 +5,36 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
-/** Roda comandos como root. A central já vem com su de fábrica. */
+/**
+ * Roda comandos como root, QUANDO existe root liberado para apps.
+ * Na Soarfly o root de fábrica (test-keys) só vale pelo ADB, então isAvailable() costuma ser false
+ * e o app usa os caminhos normais do Android.
+ */
 final class Root {
+    private static volatile Boolean available;
+
     private Root() {}
 
+    /** Testa uma vez por execução do app. Rodar fora da thread principal. */
+    static boolean isAvailable() {
+        Boolean a = available;
+        if (a != null) return a;
+        boolean ok = exec("id | grep -q 'uid=0'", 10);
+        available = ok;
+        return ok;
+    }
+
+    /** Resultado já conhecido (null = ainda não testado). Seguro na thread principal. */
+    static Boolean known() {
+        return available;
+    }
+
     static boolean run(String command, long timeoutSeconds) {
+        if (!isAvailable()) return false;
+        return exec(command, timeoutSeconds);
+    }
+
+    private static boolean exec(String command, long timeoutSeconds) {
         Process p = null;
         try {
             p = new ProcessBuilder("su").redirectErrorStream(true).start();
