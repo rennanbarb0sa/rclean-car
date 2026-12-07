@@ -1,1 +1,50 @@
-# rclean-car
+# RClean Car
+
+Tela inicial (launcher) leve para central multimídia Android de carro, no estilo do RClean TV.
+Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de fábrica).
+
+## O que tem
+
+- **Tela inicial escura** com hora, data, Bluetooth e RAM livre.
+- **Tocando agora**: nome, artista, capa e controles do YouTube Music (ou do que estiver tocando).
+- **Navegação**: toque abre o Waze já com rota para Casa. Segure para abrir o Waze normal.
+- **Atalhos**: Auto/CarPlay, YT Music, Bluetooth, Rádio, Vídeos (VLC) e Apps.
+  Segure qualquer atalho para trocar o app dele.
+- **Limpeza leve**: ao voltar para a tela inicial (no máximo a cada 5 minutos), fecha apps de
+  usuário que ficaram em segundo plano. Não mexe em apps do sistema (MCU, CAN bus, rádio,
+  câmera, Bluetooth, CarPlay) nem no que está tocando.
+- **Atualização automática** pelo GitHub (veja abaixo).
+- Segure o **relógio** para ver a versão, **Atualizar agora** e **Limpar agora**.
+
+## Como a atualização automática funciona
+
+1. A central confere este repositório ao ligar e a cada 3 horas, quando tem internet.
+2. Se houver um Release mais novo, baixa o `rclean-car.apk` (menos de 1 MB).
+3. Só aceita o APK se for o mesmo app, mais novo e **assinado com a mesma chave**.
+4. Instala sozinha via root quando a tela inicial não está aberta e nada está tocando,
+   quando a tela apaga ou quando a central liga.
+
+## Publicar uma versão nova
+
+No GitHub: aba **Actions** > **Release** > **Run workflow** > digite a versão (ex.: `0.2.0`).
+O GitHub compila, assina e publica. A versão precisa ser maior que a anterior.
+
+## Configuração única: chave de assinatura (Secrets)
+
+Em **Settings** > **Secrets and variables** > **Actions** > **New repository secret**, crie:
+
+| Nome | Valor |
+|---|---|
+| `KEYSTORE_BASE64` | conteúdo do arquivo `keystore-base64.txt` |
+| `KEYSTORE_PASSWORD` | senha da chave |
+| `KEY_ALIAS` | `rclean` |
+| `KEY_PASSWORD` | senha da chave |
+
+Guarde uma cópia da chave (`rclean-car.jks`) fora do GitHub. Sem ela não dá para publicar
+atualizações que a central aceite. **Nunca** coloque a chave no repositório.
+
+## Primeira instalação na central
+
+1. Baixe o `rclean-car.apk` do primeiro Release e copie para um pendrive.
+2. Instale na central e escolha **RClean Car** como tela inicial quando o Android perguntar.
+3. Na primeira abertura ele libera, via root, o acesso para ler a música que está tocando.

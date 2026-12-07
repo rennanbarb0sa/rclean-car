@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Versão vem do Release (ex.: -PversionName=1.2.3). versionCode = 1*10000 + 2*100 + 3.
+// O Updater.java usa a mesma conta para comparar versões.
+def vName = (project.findProperty('versionName') ?: '0.1.0').toString().replaceFirst(/^v/, '')
+def parts = vName.tokenize('.').collect { it.replaceAll(/\D.*$/, '') }.collect { it ? it.toInteger() : 0 }
+while (parts.size() < 3) { parts << 0 }
+def vCode = parts[0] * 10000 + parts[1] * 100 + parts[2]
+
+android {
+    namespace 'com.rennan.rcleancar'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.rennan.rcleancar'
+        minSdk 26
+        // A central roda Android 10 de verdade (API 29).
+        targetSdk 29
+        versionCode vCode
+        versionName vName
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('RC_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('RC_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('RC_KEY_ALIAS')
+                keyPassword System.getenv('RC_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('RC_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

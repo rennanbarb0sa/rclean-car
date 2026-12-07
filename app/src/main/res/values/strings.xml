@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RClean Car</string>
+
+    <string name="playing_now">Tocando agora</string>
+    <string name="navigation">Navegação</string>
+    <string name="home_dest">Casa</string>
+    <string name="waze">Waze</string>
+    <string name="nothing_playing">Nada tocando</string>
+    <string name="tap_to_open">Toque para abrir o %1$s</string>
+    <string name="ram_free">RAM livre %1$s GB</string>
+    <string name="bt_on">Bluetooth ligado</string>
+    <string name="bt_off">Bluetooth desligado</string>
+
+    <string name="label_auto">Auto/CarPlay</string>
+    <string name="label_music">YT Music</string>
+    <string name="label_bt">Bluetooth</string>
+    <string name="label_radio">Rádio</string>
+    <string name="label_videos">Vídeos</string>
+    <string name="label_apps">Apps</string>
+
+    <string name="default_choice">Padrão</string>
+    <string name="pick_for">Escolher app para %1$s</string>
+    <string name="open_failed">Não consegui abrir. Segure o botão para escolher o app.</string>
+    <string name="waze_missing">O Waze não está instalado</string>
+
+    <string name="about_msg">Segure qualquer botão da tela inicial para trocar o app dele.\n\nA central confere atualizações sozinha e instala quando a tela inicial não está aberta e nada está tocando.</string>
+    <string name="update_now">Atualizar agora</string>
+    <string name="clean_now">Limpar agora</string>
+    <string name="close">Fechar</string>
+    <string name="cleaned">Limpeza feita: %1$d apps em segundo plano fechados</string>
+    <string name="checking">Verificando atualização…</string>
+    <string name="up_to_date">Você já está na versão mais nova</string>
+    <string name="update_installing">Instalando a versão %1$s…</string>
+    <string name="update_no_root">Baixei a versão %1$s, mas não consegui instalar (sem root)</string>
+    <string name="update_bad_sig">Atualização recusada: assinatura diferente da instalada</string>
+    <string name="update_error">Não foi possível atualizar: %1$s</string>
+</resources>
