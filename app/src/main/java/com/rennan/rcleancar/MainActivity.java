@@ -138,9 +138,24 @@ public class MainActivity extends Activity {
         registerReceiver(timeReceiver, tf);
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
+        // Jarvis: toque = chamar; segurar = configurações.
+        View mic = findViewById(R.id.btn_jarvis);
+        mic.setOnClickListener(v -> {
+            if (VoskModel.isInstalled(this) || android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+                startSafely(new Intent(this, JarvisActivity.class));
+            } else {
+                startSafely(new Intent(this, JarvisSettingsActivity.class));
+            }
+        });
+        mic.setOnLongClickListener(v -> startSafely(new Intent(this, JarvisSettingsActivity.class)));
+
         UpdateJob.schedule(this);
         final Context app = getApplicationContext();
-        bg.execute(() -> MediaListener.ensureEnabled(app));
+        bg.execute(() -> {
+            MediaListener.ensureEnabled(app);
+            Jarvis.grantWithRoot(app);
+            handler.post(() -> Jarvis.startIfReady(app));
+        });
     }
 
     @Override
@@ -571,7 +586,8 @@ public class MainActivity extends Activity {
         String[] items = {
                 getString(R.string.debloat_title),
                 getString(R.string.reenable),
-                getString(R.string.allow_music)
+                getString(R.string.allow_music),
+                getString(R.string.label_jarvis)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.more)
@@ -585,8 +601,10 @@ public class MainActivity extends Activity {
                                     n > 0 ? getString(R.string.reenable_done, n) : getString(R.string.reenable_none),
                                     Toast.LENGTH_LONG).show());
                         });
-                    } else {
+                    } else if (which == 2) {
                         allowButton.performClick();
+                    } else {
+                        startSafely(new Intent(this, JarvisSettingsActivity.class));
                     }
                 })
                 .setNegativeButton(R.string.close, null)

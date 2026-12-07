@@ -59,6 +59,36 @@
     <string name="reenable_done">%1$d apps reativados</string>
     <string name="reenable_none">Nenhum app foi desativado pelo RClean Car</string>
 
+    <!-- Jarvis -->
+    <string name="label_jarvis">Jarvis</string>
+    <string name="jarvis_channel">Jarvis</string>
+    <string name="jarvis_listening_title">Jarvis ativo</string>
+    <string name="jarvis_listening_text">Diga \"Jarvis\" para chamar</string>
+    <string name="jarvis_settings_title">Jarvis</string>
+    <string name="jarvis_enabled">Ficar ouvindo \"Jarvis\"</string>
+    <string name="jarvis_voice_section">Voz (offline)</string>
+    <string name="jarvis_download">Baixar voz em português (~31 MB)</string>
+    <string name="jarvis_downloading">Baixando… %1$d%%</string>
+    <string name="jarvis_download_fail">Não consegui baixar: %1$s</string>
+    <string name="jarvis_model_ok">Voz instalada. O Jarvis está pronto.</string>
+    <string name="jarvis_model_missing">A voz ainda não foi baixada. Baixe uma vez, de preferência no Wi-Fi.</string>
+    <string name="jarvis_overlay_missing">Falta permitir \"abrir por cima de outros apps\". Toque aqui.</string>
+    <string name="jarvis_need_model">Baixe a voz primeiro</string>
+    <string name="jarvis_test">Testar agora</string>
+    <string name="jarvis_contacts_section">Contatos favoritos</string>
+    <string name="jarvis_contacts_hint">Para \"Jarvis, ligar para mãe\". Toque para editar, segure para apagar. Os números ficam só nesta central.</string>
+    <string name="jarvis_no_contacts">Nenhum contato ainda.</string>
+    <string name="jarvis_add_contact">Adicionar contato</string>
+    <string name="jarvis_edit_contact">Editar contato</string>
+    <string name="jarvis_contact_name">Nome (ex.: Mãe)</string>
+    <string name="jarvis_contact_number">Número com DDD</string>
+    <string name="jarvis_contact_invalid">Preencha o nome e um número com DDD</string>
+    <string name="jarvis_save">Salvar</string>
+    <string name="jarvis_remove">Apagar</string>
+    <string name="jarvis_remove_contact">Apagar %1$s dos favoritos?</string>
+    <string name="jarvis_examples_section">Exemplos</string>
+    <string name="jarvis_examples">• \"Jarvis\" … \"Quero ir pra casa\"\n• \"Jarvis\" … \"Me leva na Pizzaria Tal\"\n• \"Jarvis\" … \"Ligar para mãe\"\n• \"Jarvis\" … \"Tocar Bruno e Marrone\"\n• \"Jarvis\" … \"Próxima\", \"Pausa\", \"Aumenta o volume\"\n• \"Jarvis\" … \"Que horas são?\"</string>
+
     <!-- Vídeos -->
     <string name="videos_title">Vídeos</string>
     <string name="videos_empty">Nenhum vídeo encontrado.\nCopie os vídeos para a central ou coloque o pendrive.</string>

@@ -35,6 +35,18 @@
                 android:textSize="44sp" />
         </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/btn_jarvis"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="20dp"
+            android:background="@drawable/bg_mic"
+            android:contentDescription="Jarvis"
+            android:foreground="?android:attr/selectableItemBackgroundBorderless"
+            android:scaleType="center"
+            android:src="@android:drawable/ic_btn_speak_now"
+            android:tint="#FFEF9F27" />
+
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"

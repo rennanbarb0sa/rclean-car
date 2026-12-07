@@ -1,0 +1,122 @@
+package com.rennan.rcleancar;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.provider.Settings;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Configurações do Jarvis e contatos favoritos (ficam só na central). */
+final class Jarvis {
+    private static final String PREFS = "jarvis";
+
+    private Jarvis() {}
+
+    static final class Contact {
+        final String name;
+        final String number;
+
+        Contact(String name, String number) {
+            this.name = name;
+            this.number = number;
+        }
+    }
+
+    static SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    static boolean isEnabled(Context c) {
+        return prefs(c).getBoolean("enabled", true);
+    }
+
+    static void setEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean("enabled", on).apply();
+    }
+
+    /** Liga o serviço de escuta, se o Jarvis estiver ativo e pronto. */
+    static void startIfReady(Context c) {
+        Context app = c.getApplicationContext();
+        if (!isEnabled(app) || !VoskModel.isInstalled(app) || !hasMic(app)) return;
+        Intent it = new Intent(app, JarvisService.class);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(it);
+            else app.startService(it);
+        } catch (Exception ignored) { }
+    }
+
+    static void stop(Context c) {
+        c.getApplicationContext().stopService(new Intent(c.getApplicationContext(), JarvisService.class));
+    }
+
+    static boolean hasMic(Context c) {
+        return c.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static boolean canDrawOverApps(Context c) {
+        return Settings.canDrawOverlays(c);
+    }
+
+    /** Libera via root: microfone, ligação e abrir por cima de outros apps. Rodar fora da thread principal. */
+    static void grantWithRoot(Context c) {
+        String pkg = c.getPackageName();
+        if (!hasMic(c)) Root.run("pm grant " + pkg + " " + Manifest.permission.RECORD_AUDIO, 20);
+        if (c.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            Root.run("pm grant " + pkg + " " + Manifest.permission.CALL_PHONE, 20);
+        }
+        if (!canDrawOverApps(c)) Root.run("appops set " + pkg + " SYSTEM_ALERT_WINDOW allow", 20);
+    }
+
+    // ---------- contatos favoritos ----------
+
+    static List<Contact> contacts(Context c) {
+        List<Contact> out = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(prefs(c).getString("contacts", "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.getJSONObject(i);
+                out.add(new Contact(o.getString("name"), o.getString("number")));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static void saveContacts(Context c, List<Contact> list) {
+        JSONArray arr = new JSONArray();
+        try {
+            for (Contact ct : list) arr.put(new JSONObject().put("name", ct.name).put("number", ct.number));
+        } catch (Exception ignored) { }
+        prefs(c).edit().putString("contacts", arr.toString()).apply();
+    }
+
+    static Contact findContact(Context c, String spoken) {
+        String s = normalize(spoken);
+        Contact best = null;
+        for (Contact ct : contacts(c)) {
+            String n = normalize(ct.name);
+            if (n.isEmpty()) continue;
+            if (s.equals(n)) return ct;
+            if (s.contains(n) || n.contains(s)) best = ct;
+        }
+        return best;
+    }
+
+    /** Minúsculas, sem acento e sem "minha/meu/o/a" na frente. */
+    static String normalize(String s) {
+        if (s == null) return "";
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        n = n.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+        n = n.replaceAll("^(a|o|minha|meu|para|pra|pro) ", "");
+        return n;
+    }
+}

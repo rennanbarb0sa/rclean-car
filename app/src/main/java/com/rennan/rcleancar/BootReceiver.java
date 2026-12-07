@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
         final Context app = context.getApplicationContext();
         String action = intent.getAction();
         UpdateJob.schedule(app);
+        Jarvis.startIfReady(app);
 
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             // Central acabou de ligar: bom momento para instalar o que já foi baixado.

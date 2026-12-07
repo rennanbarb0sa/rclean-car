@@ -19,6 +19,12 @@ Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de f
 - **Desativar apps pesados**: na primeira abertura da 0.2 pergunta se pode desativar Netflix,
   YouTube, Spotify, Chrome, Maps, HERE WeGo, Net Navi, Deepnity AI e DAB+ (reversível em
   Mais… > Reativar apps).
+- **Jarvis** (0.3): diga "Jarvis", ele responde e executa comandos por voz — rota no Waze
+  ("quero ir pra casa", "me leva na Pizzaria Tal"), ligações para contatos favoritos, tocar
+  música no YT Music, pausar/próxima/volume e horas. A escuta da palavra usa o **Vosk**
+  (offline, gratuito, Apache 2.0); o modelo em português (~31 MB) é baixado uma vez nas
+  configurações do Jarvis (segure o botão laranja de microfone). O comando usa o
+  reconhecimento do Google quando há internet e o Vosk quando não há.
 - **Atualização automática** pelo GitHub (veja abaixo).
 - Segure o **relógio** para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
 

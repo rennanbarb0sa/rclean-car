@@ -20,6 +20,11 @@ android {
         targetSdk 29
         versionCode vCode
         versionName vName
+
+        // A central é 32 bits (armv7). Só essa arquitetura entra no APK, para ele ficar pequeno.
+        ndk {
+            abiFilters 'armeabi-v7a'
+        }
     }
 
     signingConfigs {
@@ -56,4 +61,10 @@ android {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    // Vosk: reconhecimento de voz offline (escuta do "Jarvis"). Apache 2.0.
+    implementation 'net.java.dev.jna:jna:5.13.0@aar'
+    implementation group: 'com.alphacephei', name: 'vosk-android', version: '0.3.47', ext: 'aar'
 }
