@@ -13,8 +13,14 @@ Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de f
 - **Limpeza leve**: ao voltar para a tela inicial (no máximo a cada 5 minutos), fecha apps de
   usuário que ficaram em segundo plano. Não mexe em apps do sistema (MCU, CAN bus, rádio,
   câmera, Bluetooth, CarPlay) nem no que está tocando.
+- **Vídeos**: lista os vídeos da central e do pendrive por pasta, marca com ⚠ os formatos
+  pesados (VP9, AV1, HEVC) e toca a pasta em sequência. No player, arraste para o lado para
+  passar para o próximo ou voltar.
+- **Desativar apps pesados**: na primeira abertura da 0.2 pergunta se pode desativar Netflix,
+  YouTube, Spotify, Chrome, Maps, HERE WeGo, Net Navi, Deepnity AI e DAB+ (reversível em
+  Mais… > Reativar apps).
 - **Atualização automática** pelo GitHub (veja abaixo).
-- Segure o **relógio** para ver a versão, **Atualizar agora** e **Limpar agora**.
+- Segure o **relógio** para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
 
 ## Como a atualização automática funciona
 

@@ -1,16 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RClean Car</string>
+    <string name="user_name">Rennan</string>
 
-    <string name="playing_now">Tocando agora</string>
+    <string name="good_morning">Bom dia, %1$s</string>
+    <string name="good_afternoon">Boa tarde, %1$s</string>
+    <string name="good_evening">Boa noite, %1$s</string>
+
+    <string name="playing_now">%1$s · Tocando agora</string>
+    <string name="last_played">%1$s · Última música</string>
     <string name="navigation">Navegação</string>
     <string name="home_dest">Casa</string>
-    <string name="waze">Waze</string>
+    <string name="nav_hint">Toque para ir no Waze</string>
     <string name="nothing_playing">Nada tocando</string>
-    <string name="tap_to_open">Toque para abrir o %1$s</string>
-    <string name="ram_free">RAM livre %1$s GB</string>
+    <string name="tap_to_open">Toque no play para começar</string>
+    <string name="allow_music">Permitir</string>
+    <string name="allow_music_hint">Libere o acesso para mostrar a música aqui</string>
+    <string name="ram_free">RAM %1$s GB</string>
     <string name="bt_on">Bluetooth ligado</string>
     <string name="bt_off">Bluetooth desligado</string>
+    <string name="wifi_on">Wi-Fi conectado</string>
+    <string name="wifi_off">Sem Wi-Fi</string>
 
     <string name="label_auto">Auto/CarPlay</string>
     <string name="label_music">YT Music</string>
@@ -27,6 +37,7 @@
     <string name="about_msg">Segure qualquer botão da tela inicial para trocar o app dele.\n\nA central confere atualizações sozinha e instala quando a tela inicial não está aberta e nada está tocando.</string>
     <string name="update_now">Atualizar agora</string>
     <string name="clean_now">Limpar agora</string>
+    <string name="more">Mais…</string>
     <string name="close">Fechar</string>
     <string name="cleaned">Limpeza feita: %1$d apps em segundo plano fechados</string>
     <string name="checking">Verificando atualização…</string>
@@ -35,4 +46,25 @@
     <string name="update_no_root">Baixei a versão %1$s, mas não consegui instalar (sem root)</string>
     <string name="update_bad_sig">Atualização recusada: assinatura diferente da instalada</string>
     <string name="update_error">Não foi possível atualizar: %1$s</string>
+
+    <!-- Desativar apps pesados -->
+    <string name="debloat_title">Desativar apps pesados</string>
+    <string name="debloat_msg">Estes apps vão ser desativados (somem da gaveta e param de rodar). Dá para reativar depois em Mais… > Reativar apps.\n\n%1$s</string>
+    <string name="debloat_none">Nenhum dos apps da lista foi encontrado nesta central.</string>
+    <string name="debloat_do">Desativar</string>
+    <string name="debloat_later">Agora não</string>
+    <string name="debloat_done">%1$d apps desativados</string>
+    <string name="debloat_fail">Não consegui desativar (sem root)</string>
+    <string name="reenable">Reativar apps</string>
+    <string name="reenable_done">%1$d apps reativados</string>
+    <string name="reenable_none">Nenhum app foi desativado pelo RClean Car</string>
+
+    <!-- Vídeos -->
+    <string name="videos_title">Vídeos</string>
+    <string name="videos_empty">Nenhum vídeo encontrado.\nCopie os vídeos para a central ou coloque o pendrive.</string>
+    <string name="videos_loading">Procurando vídeos…</string>
+    <string name="videos_permission">Preciso de permissão para ler os vídeos</string>
+    <string name="video_heavy">⚠ Formato pesado (%1$s): pode não abrir. Baixe em H.264 720p.</string>
+    <string name="video_failed">Este vídeo não abriu nesta central. Pulando para o próximo…</string>
+    <string name="video_end">Fim da pasta</string>
 </resources>

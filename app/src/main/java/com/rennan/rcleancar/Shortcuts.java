@@ -32,10 +32,6 @@ final class Shortcuts {
             "com.syu.radio", "com.android.fmradio", "com.ts.radio",
             "com.microntek.radio", "com.fyt.radio", "com.car.radio", "com.android.radio"
     };
-    private static final String[] VIDEO_CANDIDATES = {
-            "org.videolan.vlc", "com.mxtech.videoplayer.ad"
-    };
-
     private final Context ctx;
     private final SharedPreferences prefs;
 
@@ -63,8 +59,7 @@ final class Shortcuts {
             case AUTO: return firstInstalled(AUTO_CANDIDATES);
             case MUSIC: return AppList.isInstalled(ctx, PKG_YT_MUSIC) ? PKG_YT_MUSIC : null;
             case RADIO: return firstInstalled(RADIO_CANDIDATES);
-            case VIDEOS: return firstInstalled(VIDEO_CANDIDATES);
-            default: return null; // Bluetooth usa a tela do sistema; Apps abre a gaveta
+            default: return null; // Bluetooth usa a tela do sistema; Vídeos usa a tela própria; Apps abre a gaveta
         }
     }
 
@@ -81,6 +76,7 @@ final class Shortcuts {
         if (BLUETOOTH.equals(slot)) {
             return new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
+        if (VIDEOS.equals(slot)) return new Intent(ctx, VideosActivity.class);
         return null;
     }
 

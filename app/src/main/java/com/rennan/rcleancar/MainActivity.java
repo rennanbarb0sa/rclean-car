@@ -9,6 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
@@ -16,11 +17,15 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.KeyEvent;
 import android.view.View;
@@ -31,6 +36,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -50,14 +56,16 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private Shortcuts shortcuts;
+    private SharedPreferences mediaPrefs;
 
-    private TextView clock, date, ramView, btView, musicTitle, musicArtist;
+    private TextView greeting, clock, ramView, btView, wifiView;
+    private TextView musicSource, musicTitle, musicArtist, musicPos, musicDur, allowButton;
     private ImageView musicIcon, navIcon;
     private ImageButton playButton;
     private ProgressBar musicProgress;
 
     private String lastMediaKey = "";
-    private boolean lastPlaying;
+    private Boolean lastPlaying;
     private int tick;
 
     private final Runnable ticker = new Runnable() {
@@ -67,6 +75,7 @@ public class MainActivity extends Activity {
             if (tick++ % 5 == 0) {
                 updateRam();
                 updateBluetooth();
+                updateWifi();
             }
             handler.postDelayed(this, 1000);
         }
@@ -93,19 +102,28 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         shortcuts = new Shortcuts(this);
+        mediaPrefs = getSharedPreferences("media", MODE_PRIVATE);
 
+        greeting = findViewById(R.id.greeting);
         clock = findViewById(R.id.clock);
-        date = findViewById(R.id.date);
         ramView = findViewById(R.id.ram);
         btView = findViewById(R.id.bt_status);
+        wifiView = findViewById(R.id.wifi_status);
+        musicSource = findViewById(R.id.music_source);
         musicTitle = findViewById(R.id.music_title);
         musicArtist = findViewById(R.id.music_artist);
+        musicPos = findViewById(R.id.music_pos);
+        musicDur = findViewById(R.id.music_dur);
+        allowButton = findViewById(R.id.btn_allow);
         musicIcon = findViewById(R.id.music_icon);
+        musicIcon.setClipToOutline(true);
         musicProgress = findViewById(R.id.music_progress);
         playButton = findViewById(R.id.btn_play);
         navIcon = findViewById(R.id.nav_icon);
 
-        clock.setOnLongClickListener(v -> {
+        // Segurar o relógio (ou a saudação) abre o menu do RClean Car.
+        View header = findViewById(R.id.header_left);
+        header.setOnLongClickListener(v -> {
             showAbout();
             return true;
         });
@@ -133,10 +151,12 @@ public class MainActivity extends Activity {
         refreshTiles();
         refreshNavIcon();
         lastMediaKey = "";
+        lastPlaying = null;
         tick = 0;
         handler.removeCallbacks(ticker);
         handler.post(ticker);
         Cleaner.maybeClean(this, () -> handler.post(this::updateRam));
+        if (!Debloat.wasPrompted(this)) handler.postDelayed(this::offerDebloat, 2500);
     }
 
     @Override
@@ -161,13 +181,16 @@ public class MainActivity extends Activity {
         // É a tela inicial: "voltar" não faz nada.
     }
 
-    // ---------- relógio, RAM, Bluetooth ----------
+    // ---------- topo: saudação, relógio, status ----------
 
     private void updateClock() {
         Date now = new Date();
         String pattern = DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm";
         clock.setText(new SimpleDateFormat(pattern, PT_BR).format(now));
-        date.setText(new SimpleDateFormat("EEE, d MMM", PT_BR).format(now));
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        int res = hour < 12 ? R.string.good_morning : hour < 18 ? R.string.good_afternoon : R.string.good_evening;
+        String day = new SimpleDateFormat("EEE, d MMM", PT_BR).format(now);
+        greeting.setText(getString(res, getString(R.string.user_name)) + "  ·  " + day);
     }
 
     private void updateRam() {
@@ -181,29 +204,38 @@ public class MainActivity extends Activity {
     private void updateBluetooth() {
         try {
             BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-            if (a == null) {
-                btView.setText("");
-            } else {
-                btView.setText(a.isEnabled() ? R.string.bt_on : R.string.bt_off);
-            }
+            if (a == null) btView.setText("");
+            else btView.setText(a.isEnabled() ? R.string.bt_on : R.string.bt_off);
         } catch (Exception e) {
             btView.setText("");
         }
     }
 
+    private void updateWifi() {
+        boolean on = false;
+        try {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            for (Network n : cm.getAllNetworks()) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    on = true;
+                    break;
+                }
+            }
+        } catch (Exception ignored) { }
+        wifiView.setText(on ? R.string.wifi_on : R.string.wifi_off);
+    }
+
     // ---------- música ----------
 
     private void setupMusicCard() {
-        findViewById(R.id.card_music).setOnClickListener(v -> {
-            MediaController mc = currentController();
-            if (mc != null) {
-                Intent it = getPackageManager().getLaunchIntentForPackage(mc.getPackageName());
-                if (it != null) {
-                    startSafely(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    return;
-                }
+        findViewById(R.id.card_music).setOnClickListener(v -> openMusicApp());
+        allowButton.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            } catch (Exception e) {
+                startSafely(new Intent(Settings.ACTION_SETTINGS));
             }
-            open(Shortcuts.MUSIC);
         });
         findViewById(R.id.btn_prev).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.btn_next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
@@ -212,11 +244,27 @@ public class MainActivity extends Activity {
             if (mc != null) {
                 if (isPlaying(mc)) mc.getTransportControls().pause();
                 else mc.getTransportControls().play();
-            } else {
-                mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                handler.postDelayed(this::updateMedia, 300);
+                return;
             }
-            handler.postDelayed(this::updateMedia, 300);
+            // Nada tocando: tenta retomar a última música; se não der, abre o app.
+            mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+            handler.postDelayed(() -> {
+                MediaController after = currentController();
+                if (after == null || !isPlaying(after)) openMusicApp();
+                updateMedia();
+            }, 1500);
         });
+    }
+
+    private void openMusicApp() {
+        MediaController mc = currentController();
+        String pkg = mc != null ? mc.getPackageName() : mediaPrefs.getString("pkg", null);
+        if (pkg != null) {
+            Intent it = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (it != null && startSafely(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return;
+        }
+        open(Shortcuts.MUSIC);
     }
 
     private MediaController currentController() {
@@ -230,7 +278,7 @@ public class MainActivity extends Activity {
             }
             return first;
         } catch (SecurityException e) {
-            return null; // acesso às notificações ainda não liberado
+            return null; // acesso ainda não liberado
         }
     }
 
@@ -257,15 +305,12 @@ public class MainActivity extends Activity {
     }
 
     private void updateMedia() {
-        MediaController mc = currentController();
+        boolean allowed = MediaListener.isEnabled(this);
+        allowButton.setVisibility(allowed ? View.GONE : View.VISIBLE);
+        MediaController mc = allowed ? currentController() : null;
+
         if (mc == null) {
-            if (!"none".equals(lastMediaKey)) {
-                lastMediaKey = "none";
-                musicTitle.setText(R.string.nothing_playing);
-                musicArtist.setText(getString(R.string.tap_to_open, shortcuts.label(Shortcuts.MUSIC)));
-                musicIcon.setImageDrawable(shortcuts.icon(Shortcuts.MUSIC));
-                musicProgress.setProgress(0);
-            }
+            showIdleMedia(allowed);
             setPlayIcon(false);
             return;
         }
@@ -273,23 +318,25 @@ public class MainActivity extends Activity {
         MediaMetadata md = mc.getMetadata();
         String title = md != null ? md.getString(MediaMetadata.METADATA_KEY_TITLE) : null;
         String artist = md != null ? md.getString(MediaMetadata.METADATA_KEY_ARTIST) : null;
-        String appLabel = AppList.labelOf(this, mc.getPackageName());
-        String key = mc.getPackageName() + "|" + title + "|" + artist;
+        String pkg = mc.getPackageName();
+        String appLabel = shortLabel(pkg);
+        String key = pkg + "|" + title + "|" + artist;
 
         if (!key.equals(lastMediaKey)) {
             lastMediaKey = key;
+            musicSource.setText(getString(R.string.playing_now, appLabel));
             musicTitle.setText(title != null ? title : appLabel);
-            musicArtist.setText(artist != null ? artist + " · " + appLabel : appLabel);
+            musicArtist.setText(artist != null ? artist : "");
             Bitmap art = null;
             if (md != null) {
                 art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                 if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
             }
-            if (art != null) {
-                musicIcon.setImageBitmap(art);
-            } else {
-                Drawable d = AppList.iconOf(this, mc.getPackageName());
-                musicIcon.setImageDrawable(d != null ? d : shortcuts.icon(Shortcuts.MUSIC));
+            if (art != null) musicIcon.setImageBitmap(art);
+            else musicIcon.setImageDrawable(appIconOr(pkg));
+            if (title != null) {
+                mediaPrefs.edit().putString("title", title).putString("artist", artist)
+                        .putString("pkg", pkg).apply();
             }
         }
 
@@ -304,14 +351,64 @@ public class MainActivity extends Activity {
                 pos += (long) ((SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime())
                         * st.getPlaybackSpeed());
             }
-            musicProgress.setProgress((int) Math.max(0, Math.min(1000, pos * 1000 / duration)));
+            pos = Math.max(0, Math.min(duration, pos));
+            musicProgress.setProgress((int) (pos * 1000 / duration));
+            musicPos.setText(formatTime(pos));
+            musicDur.setText(formatTime(duration));
         } else {
             musicProgress.setProgress(0);
+            musicPos.setText("");
+            musicDur.setText("");
         }
     }
 
+    /** Sem sessão ativa: mostra a última música tocada (ou o convite para tocar). */
+    private void showIdleMedia(boolean allowed) {
+        String key = "idle|" + allowed;
+        if (key.equals(lastMediaKey)) return;
+        lastMediaKey = key;
+        musicProgress.setProgress(0);
+        musicPos.setText("");
+        musicDur.setText("");
+
+        String title = mediaPrefs.getString("title", null);
+        String pkg = mediaPrefs.getString("pkg", null);
+        if (!allowed) {
+            musicSource.setText(getString(R.string.playing_now, shortcuts.label(Shortcuts.MUSIC)));
+            musicTitle.setText(R.string.nothing_playing);
+            musicArtist.setText(R.string.allow_music_hint);
+            musicIcon.setImageDrawable(shortcuts.icon(Shortcuts.MUSIC));
+        } else if (title != null && pkg != null) {
+            musicSource.setText(getString(R.string.last_played, shortLabel(pkg)));
+            musicTitle.setText(title);
+            String artist = mediaPrefs.getString("artist", null);
+            musicArtist.setText(artist != null ? artist : "");
+            musicIcon.setImageDrawable(appIconOr(pkg));
+        } else {
+            musicSource.setText(getString(R.string.playing_now, shortcuts.label(Shortcuts.MUSIC)));
+            musicTitle.setText(R.string.nothing_playing);
+            musicArtist.setText(R.string.tap_to_open);
+            musicIcon.setImageDrawable(shortcuts.icon(Shortcuts.MUSIC));
+        }
+    }
+
+    private String shortLabel(String pkg) {
+        if (Shortcuts.PKG_YT_MUSIC.equals(pkg)) return getString(R.string.label_music);
+        return AppList.labelOf(this, pkg);
+    }
+
+    private Drawable appIconOr(String pkg) {
+        Drawable d = pkg != null ? AppList.iconOf(this, pkg) : null;
+        return d != null ? d : shortcuts.icon(Shortcuts.MUSIC);
+    }
+
+    private static String formatTime(long ms) {
+        long s = ms / 1000;
+        return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
+    }
+
     private void setPlayIcon(boolean playing) {
-        if (playing == lastPlaying && playButton.getDrawable() != null) return;
+        if (lastPlaying != null && lastPlaying == playing) return;
         lastPlaying = playing;
         playButton.setImageResource(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
     }
@@ -338,19 +435,17 @@ public class MainActivity extends Activity {
         Drawable d = AppList.iconOf(this, Shortcuts.PKG_WAZE);
         if (d == null) {
             d = getDrawable(android.R.drawable.ic_dialog_map).mutate();
-            d.setTint(getColor(R.color.nav_text));
+            d.setTint(getColor(R.color.text));
         }
         navIcon.setImageDrawable(d);
     }
 
-    // ---------- grade de atalhos ----------
+    // ---------- atalhos ----------
 
     private void setupTiles() {
         for (int i = 0; i < TILE_IDS.length; i++) {
             final String slot = TILE_SLOTS[i];
             View tile = findViewById(TILE_IDS[i]);
-            if (Shortcuts.MUSIC.equals(slot)) tile.setBackgroundResource(R.drawable.bg_music);
-            if (Shortcuts.BLUETOOTH.equals(slot)) tile.setBackgroundResource(R.drawable.bg_tile_bt);
             tile.setOnClickListener(v -> open(slot));
             if (!Shortcuts.APPS.equals(slot)) {
                 tile.setOnLongClickListener(v -> {
@@ -401,7 +496,52 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------- sobre / atualizar / limpar ----------
+    // ---------- desativar apps pesados ----------
+
+    private void offerDebloat() {
+        if (!inForeground || Debloat.wasPrompted(this)) return;
+        final Context app = getApplicationContext();
+        bg.execute(() -> {
+            final List<AppList.Entry> targets = Debloat.findTargets(app);
+            handler.post(() -> {
+                if (targets.isEmpty()) {
+                    Debloat.setPrompted(app);
+                    return;
+                }
+                if (isFinishing() || !inForeground) return;
+                StringBuilder sb = new StringBuilder();
+                for (AppList.Entry e : targets) sb.append("• ").append(e.label).append('\n');
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.debloat_title)
+                        .setMessage(getString(R.string.debloat_msg, sb.toString().trim()))
+                        .setPositiveButton(R.string.debloat_do, (d, w) -> {
+                            Debloat.setPrompted(app);
+                            bg.execute(() -> {
+                                int n = Debloat.disable(app, targets);
+                                handler.post(() -> Toast.makeText(app,
+                                        n > 0 ? getString(R.string.debloat_done, n) : getString(R.string.debloat_fail),
+                                        Toast.LENGTH_LONG).show());
+                            });
+                        })
+                        .setNegativeButton(R.string.debloat_later, (d, w) -> Debloat.setPrompted(app))
+                        .setCancelable(false)
+                        .show();
+            });
+        });
+    }
+
+    private void forceDebloatDialog() {
+        getSharedPreferences("debloat", MODE_PRIVATE).edit().putBoolean("prompted", false).apply();
+        offerDebloat();
+        final Context app = getApplicationContext();
+        bg.execute(() -> {
+            if (Debloat.findTargets(app).isEmpty()) {
+                handler.post(() -> Toast.makeText(app, R.string.debloat_none, Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    // ---------- menu (segurar o relógio) ----------
 
     private void showAbout() {
         final Context app = getApplicationContext();
@@ -422,6 +562,33 @@ public class MainActivity extends Activity {
                         Toast.makeText(app, getString(R.string.cleaned, n), Toast.LENGTH_SHORT).show();
                     });
                 }))
+                .setNegativeButton(R.string.more, (d, w) -> showMore())
+                .show();
+    }
+
+    private void showMore() {
+        final Context app = getApplicationContext();
+        String[] items = {
+                getString(R.string.debloat_title),
+                getString(R.string.reenable),
+                getString(R.string.allow_music)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.more)
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        forceDebloatDialog();
+                    } else if (which == 1) {
+                        bg.execute(() -> {
+                            int n = Debloat.reenableAll(app);
+                            handler.post(() -> Toast.makeText(app,
+                                    n > 0 ? getString(R.string.reenable_done, n) : getString(R.string.reenable_none),
+                                    Toast.LENGTH_LONG).show());
+                        });
+                    } else {
+                        allowButton.performClick();
+                    }
+                })
                 .setNegativeButton(R.string.close, null)
                 .show();
     }

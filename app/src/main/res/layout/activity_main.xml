@@ -4,29 +4,36 @@
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="18dp">
 
-    <!-- Barra de status: hora, data, Bluetooth e RAM -->
+    <!-- Topo: saudação + relógio à esquerda, status à direita -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/clock"
+        <LinearLayout
+            android:id="@+id/header_left"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="@color/text"
-            android:textSize="34sp" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="16sp" />
+            <TextView
+                android:id="@+id/greeting"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_secondary"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/clock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/text"
+                android:textSize="44sp" />
+        </LinearLayout>
 
         <View
             android:layout_width="0dp"
@@ -38,15 +45,23 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="@color/text_secondary"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/wifi_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="18dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/ram"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
+            android:layout_marginStart="18dp"
             android:textColor="@color/text_secondary"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -56,13 +71,13 @@
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <!-- Card: tocando agora -->
+        <!-- Card de música -->
         <LinearLayout
             android:id="@+id/card_music"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1.3"
-            android:background="@drawable/bg_music"
+            android:layout_weight="1.5"
+            android:background="@drawable/bg_glass"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground"
@@ -70,11 +85,13 @@
             android:padding="18dp">
 
             <TextView
-                android:layout_width="wrap_content"
+                android:id="@+id/music_source"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/playing_now"
-                android:textColor="@color/music_sub"
-                android:textSize="14sp" />
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
 
             <View
                 android:layout_width="1dp"
@@ -89,15 +106,17 @@
 
                 <ImageView
                     android:id="@+id/music_icon"
-                    android:layout_width="76dp"
-                    android:layout_height="76dp"
+                    android:layout_width="92dp"
+                    android:layout_height="92dp"
+                    android:background="@drawable/bg_art"
+                    android:clipToOutline="true"
                     android:importantForAccessibility="no"
                     android:scaleType="centerCrop" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -106,8 +125,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/music_text"
+                        android:maxLines="2"
+                        android:textColor="@color/text"
                         android:textSize="20sp"
                         android:textStyle="bold" />
 
@@ -115,10 +134,27 @@
                         android:id="@+id/music_artist"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:textColor="@color/music_sub"
+                        android:textColor="@color/text_secondary"
                         android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/btn_allow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_pill"
+                        android:paddingStart="16dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="16dp"
+                        android:paddingBottom="6dp"
+                        android:text="@string/allow_music"
+                        android:textColor="@color/bg"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -131,15 +167,38 @@
                 android:id="@+id/music_progress"
                 style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
+                android:layout_height="5dp"
                 android:max="1000"
-                android:progressBackgroundTint="@color/music_track"
-                android:progressTint="@color/music_accent" />
+                android:progressBackgroundTint="@color/glass_track"
+                android:progressTint="@color/text" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/music_pos"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/music_dur"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="64dp"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
                 android:orientation="horizontal">
 
                 <ImageButton
@@ -151,18 +210,25 @@
                     android:contentDescription="Anterior"
                     android:scaleType="center"
                     android:src="@android:drawable/ic_media_previous"
-                    android:tint="@color/music_text" />
+                    android:tint="@color/text" />
 
-                <ImageButton
-                    android:id="@+id/btn_play"
+                <FrameLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Tocar ou pausar"
-                    android:scaleType="center"
-                    android:src="@android:drawable/ic_media_play"
-                    android:tint="@color/music_text" />
+                    android:layout_weight="1">
+
+                    <ImageButton
+                        android:id="@+id/btn_play"
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_play"
+                        android:contentDescription="Tocar ou pausar"
+                        android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                        android:scaleType="center"
+                        android:src="@android:drawable/ic_media_play"
+                        android:tint="@color/bg" />
+                </FrameLayout>
 
                 <ImageButton
                     android:id="@+id/btn_next"
@@ -173,18 +239,18 @@
                     android:contentDescription="Próxima"
                     android:scaleType="center"
                     android:src="@android:drawable/ic_media_next"
-                    android:tint="@color/music_text" />
+                    android:tint="@color/text" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Card: navegação (Waze) -->
+        <!-- Card de navegação (Waze) -->
         <LinearLayout
             android:id="@+id/card_nav"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="14dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_nav"
+            android:layout_weight="0.9"
+            android:background="@drawable/bg_glass"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground"
@@ -195,8 +261,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/navigation"
-                android:textColor="@color/nav_sub"
-                android:textSize="14sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
 
             <View
                 android:layout_width="1dp"
@@ -205,8 +271,8 @@
 
             <ImageView
                 android:id="@+id/nav_icon"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
                 android:importantForAccessibility="no"
                 android:scaleType="fitCenter" />
 
@@ -219,24 +285,24 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/home_dest"
-                android:textColor="@color/nav_text"
+                android:textColor="@color/text"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/waze"
-                android:textColor="@color/nav_sub"
-                android:textSize="15sp" />
+                android:text="@string/nav_hint"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Grade de atalhos 2 x 3 -->
+        <!-- Atalhos 3 x 2 -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="14dp"
-            android:layout_weight="1.2"
+            android:layout_weight="1.1"
             android:orientation="vertical">
 
             <LinearLayout
@@ -257,45 +323,38 @@
                     layout="@layout/tile"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="12dp"
-                android:layout_weight="1"
-                android:orientation="horizontal">
 
                 <include
                     android:id="@+id/tile3"
                     layout="@layout/tile"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_weight="1" />
-
-                <include
-                    android:id="@+id/tile4"
-                    layout="@layout/tile"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="10dp"
                 android:layout_weight="1"
                 android:orientation="horizontal">
+
+                <include
+                    android:id="@+id/tile4"
+                    layout="@layout/tile"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1" />
 
                 <include
                     android:id="@+id/tile5"
                     layout="@layout/tile"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1" />
 
                 <include
@@ -303,7 +362,7 @@
                     layout="@layout/tile"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1" />
             </LinearLayout>
         </LinearLayout>

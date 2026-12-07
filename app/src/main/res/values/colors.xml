@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#FF1C1C1B</color>
-    <color name="tile">#FF444441</color>
-    <color name="text">#FFF1EFE8</color>
-    <color name="text_secondary">#FFB4B2A9</color>
+    <!-- Fundo e textos (estilo vidro, v0.2) -->
+    <color name="bg">#FF26215C</color>
+    <color name="text">#FFEEEDFE</color>
+    <color name="text_secondary">#FFAFA9EC</color>
 
-    <color name="music_bg">#FF501313</color>
-    <color name="music_accent">#FFE24B4A</color>
-    <color name="music_track">#FF791F1F</color>
-    <color name="music_text">#FFFCEBEB</color>
-    <color name="music_sub">#FFF09595</color>
+    <!-- Vidro: branco translúcido por cima do fundo -->
+    <color name="glass">#1AFFFFFF</color>
+    <color name="glass_border">#2EFFFFFF</color>
+    <color name="glass_track">#2EFFFFFF</color>
 
-    <color name="nav_bg">#FF042C53</color>
-    <color name="nav_text">#FFE6F1FB</color>
-    <color name="nav_sub">#FF85B7EB</color>
+    <color name="accent_music">#FFF09595</color>
+    <color name="warning">#FFFAC775</color>
 
-    <color name="bt_bg">#FF0C447C</color>
+    <!-- Fundo das telas de lista e do player -->
+    <color name="bg_dark">#FF141233</color>
+    <color name="black">#FF000000</color>
 </resources>
