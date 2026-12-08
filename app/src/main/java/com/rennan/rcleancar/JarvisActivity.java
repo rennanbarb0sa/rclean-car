@@ -85,7 +85,7 @@ public class JarvisActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER_VERTICAL);
-        root.setBackgroundColor(0xF2000000);
+        root.setBackgroundColor(0xF2050826);
         int pad = (int) (24 * d);
         root.setPadding(pad, pad, pad, pad);
         root.setOnClickListener(v -> finish());
@@ -98,13 +98,13 @@ public class JarvisActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding((int) (16 * d), 0, 0, 0);
 
-        TextView brand = text(12, 0xFFBA7517);
-        brand.setText("J.A.R.V.I.S · RClean Car");
-        status = text(14, 0xFFEF9F27);
+        TextView brand = text(12, 0xFF534AB7);
+        brand.setText("Jarvis · RClean Car");
+        status = text(14, 0xFFAFA9EC);
         status.setLetterSpacing(0.1f);
-        said = text(26, 0xFFFAEEDA);
+        said = text(26, 0xFFECEDFB);
         said.setPadding(0, (int) (6 * d), 0, (int) (14 * d));
-        action = text(16, 0xFFFAC775);
+        action = text(16, 0xFFED93B1);
 
         col.addView(brand);
         col.addView(status);

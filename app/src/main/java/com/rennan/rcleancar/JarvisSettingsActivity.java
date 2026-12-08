@@ -32,6 +32,9 @@ public class JarvisSettingsActivity extends Activity {
     private LinearLayout contactsBox;
     private Switch enabledSwitch;
     private Button overlayButton;
+    private Button importButton;
+    private static final int REQ_PICK = 12;
+    private static final int REQ_STORAGE = 13;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +64,8 @@ public class JarvisSettingsActivity extends Activity {
         col.addView(title(getString(R.string.jarvis_voice_section), 18));
         modelStatus = body("");
         col.addView(modelStatus);
+        importButton = button(getString(R.string.jarvis_import), v -> importModel());
+        col.addView(importButton);
         downloadButton = button(getString(R.string.jarvis_download), v -> downloadModel());
         col.addView(downloadButton);
 
@@ -114,12 +119,92 @@ public class JarvisSettingsActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         refresh();
         Jarvis.startIfReady(this);
+        if (requestCode == REQ_STORAGE && results.length > 0
+                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            importModel();
+        }
+    }
+
+    /** Procura o vosk-model*.zip no pendrive; se não achar, abre o seletor de arquivos. */
+    private void importModel() {
+        if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_STORAGE);
+            return;
+        }
+        Jarvis.stop(this); // libera o modelo antigo antes de trocar
+        importButton.setEnabled(false);
+        importButton.setText(R.string.jarvis_import_searching);
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            java.io.File f = VoskModel.findOnStorage();
+            if (f == null) {
+                runOnUiThread(() -> {
+                    importButton.setEnabled(true);
+                    refresh();
+                    Toast.makeText(app, R.string.jarvis_import_pick, Toast.LENGTH_LONG).show();
+                    Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*");
+                    try {
+                        startActivityForResult(pick, REQ_PICK);
+                    } catch (Exception e) {
+                        Toast.makeText(app, R.string.jarvis_import_not_found, Toast.LENGTH_LONG).show();
+                    }
+                });
+                return;
+            }
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                runOnUiThread(() -> importButton.setText(R.string.jarvis_import_installing));
+                VoskModel.importFrom(app, in);
+                onImported(null);
+            } catch (Exception e) {
+                onImported(e);
+            }
+        }).start();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri uri = data.getData();
+        final Context app = getApplicationContext();
+        Jarvis.stop(this);
+        importButton.setEnabled(false);
+        importButton.setText(R.string.jarvis_import_installing);
+        new Thread(() -> {
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new java.io.IOException("não consegui abrir o arquivo");
+                VoskModel.importFrom(app, in);
+                onImported(null);
+            } catch (Exception e) {
+                onImported(e);
+            }
+        }).start();
+    }
+
+    private void onImported(final Exception error) {
+        final Context app = getApplicationContext();
+        runOnUiThread(() -> {
+            importButton.setEnabled(true);
+            refresh();
+            if (error == null) {
+                Toast.makeText(app, R.string.jarvis_model_ok, Toast.LENGTH_LONG).show();
+                Jarvis.stop(app);
+                Jarvis.startIfReady(app);
+            } else {
+                Toast.makeText(app, getString(R.string.jarvis_import_fail, String.valueOf(error.getMessage())),
+                        Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void refresh() {
         boolean installed = VoskModel.isInstalled(this);
         modelStatus.setText(installed ? R.string.jarvis_model_ok : R.string.jarvis_model_missing);
         downloadButton.setVisibility(installed ? View.GONE : View.VISIBLE);
+        importButton.setText(installed ? R.string.jarvis_import_again : R.string.jarvis_import);
         boolean overlay = Jarvis.canDrawOverApps(this);
         if (!overlay) modelStatus.append("\n" + getString(R.string.jarvis_overlay_missing));
         overlayButton.setVisibility(overlay ? View.GONE : View.VISIBLE);
@@ -127,6 +212,7 @@ public class JarvisSettingsActivity extends Activity {
     }
 
     private void downloadModel() {
+        Jarvis.stop(this);
         downloadButton.setEnabled(false);
         final Context app = getApplicationContext();
         new Thread(() -> {

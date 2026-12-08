@@ -1,19 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fundo e textos (estilo vidro, v0.2) -->
-    <color name="bg">#FF26215C</color>
-    <color name="text">#FFEEEDFE</color>
-    <color name="text_secondary">#FFAFA9EC</color>
+    <!-- Fundo azul-marinho e textos (vidro minimalista, v0.4) -->
+    <color name="bg">#FF070A24</color>
+    <color name="text">#FFECEDFB</color>
+    <color name="text_secondary">#FF9C9FC4</color>
 
     <!-- Vidro: branco translúcido por cima do fundo -->
-    <color name="glass">#1AFFFFFF</color>
-    <color name="glass_border">#2EFFFFFF</color>
-    <color name="glass_track">#2EFFFFFF</color>
+    <color name="glass">#12FFFFFF</color>
+    <color name="glass_border">#24FFFFFF</color>
+    <color name="glass_track">#26FFFFFF</color>
 
-    <color name="accent_music">#FFF09595</color>
+    <color name="accent_music">#FFE24B4A</color>
     <color name="warning">#FFFAC775</color>
 
-    <!-- Fundo das telas de lista e do player -->
-    <color name="bg_dark">#FF141233</color>
+    <!-- Jarvis azul/rosa -->
+    <color name="jarvis_bg">#FF050826</color>
+    <color name="jarvis_blue">#FF378ADD</color>
+    <color name="jarvis_pink">#FFED93B1</color>
+    <color name="jarvis_violet">#FFAFA9EC</color>
+
+    <color name="bg_dark">#FF050826</color>
     <color name="black">#FF000000</color>
 </resources>

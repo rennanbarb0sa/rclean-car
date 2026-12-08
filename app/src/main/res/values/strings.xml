@@ -22,7 +22,7 @@
     <string name="wifi_on">Wi-Fi conectado</string>
     <string name="wifi_off">Sem Wi-Fi</string>
 
-    <string name="label_auto">Auto/CarPlay</string>
+    <string name="label_auto">Android Auto</string>
     <string name="label_music">YT Music</string>
     <string name="label_bt">Bluetooth</string>
     <string name="label_radio">Rádio</string>
@@ -101,6 +101,26 @@
     <string name="jarvis_remove_contact">Apagar %1$s dos favoritos?</string>
     <string name="jarvis_examples_section">Exemplos</string>
     <string name="jarvis_examples">• \"Jarvis\" … \"Quero ir pra casa\"\n• \"Jarvis\" … \"Me leva na Pizzaria Tal\"\n• \"Jarvis\" … \"Ligar para mãe\"\n• \"Jarvis\" … \"Tocar Bruno e Marrone\"\n• \"Jarvis\" … \"Próxima\", \"Pausa\", \"Aumenta o volume\"\n• \"Jarvis\" … \"Que horas são?\"</string>
+
+    <string name="jarvis_import">Importar voz do pendrive</string>
+    <string name="jarvis_import_again">Trocar voz (importar do pendrive)</string>
+    <string name="jarvis_import_searching">Procurando o arquivo da voz…</string>
+    <string name="jarvis_import_installing">Instalando a voz… (pode levar 1 a 2 minutos)</string>
+    <string name="jarvis_import_pick">Não achei sozinho. Escolha o arquivo vosk-model-small-pt-0.3.zip no pendrive.</string>
+    <string name="jarvis_import_not_found">Coloque o vosk-model-small-pt-0.3.zip na raiz do pendrive e tente de novo</string>
+    <string name="jarvis_import_fail">Não consegui instalar a voz: %1$s</string>
+
+    <!-- Mapa -->
+    <string name="map_you_are_here">Você está aqui · © OpenStreetMap</string>
+    <string name="map_go_home">Ir para casa · Waze</string>
+    <string name="map_waiting">Aguardando localização…</string>
+    <string name="map_offline">Sem internet: o mapa completa quando conectar</string>
+
+    <!-- Wi-Fi e Bluetooth -->
+    <string name="wifi_keep_on">Wi-Fi sempre ativo: ligado</string>
+    <string name="wifi_keep_off">Wi-Fi sempre ativo: desligado</string>
+    <string name="bt_autoplay_on">Tocar ao conectar o Bluetooth: ligado</string>
+    <string name="bt_autoplay_off">Tocar ao conectar o Bluetooth: desligado</string>
 
     <!-- Vídeos -->
     <string name="videos_title">Vídeos</string>

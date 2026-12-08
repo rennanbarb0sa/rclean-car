@@ -60,7 +60,8 @@ public class MainActivity extends Activity {
 
     private TextView greeting, clock, ramView, btView, wifiView;
     private TextView musicSource, musicTitle, musicArtist, musicPos, musicDur, allowButton;
-    private ImageView musicIcon, navIcon;
+    private ImageView musicIcon;
+    private MapTileView map;
     private ImageButton playButton;
     private ProgressBar musicProgress;
 
@@ -119,7 +120,7 @@ public class MainActivity extends Activity {
         musicIcon.setClipToOutline(true);
         musicProgress = findViewById(R.id.music_progress);
         playButton = findViewById(R.id.btn_play);
-        navIcon = findViewById(R.id.nav_icon);
+        map = findViewById(R.id.map);
 
         // Segurar o relógio (ou a saudação) abre o menu do RClean Car.
         View header = findViewById(R.id.header_left);
@@ -156,6 +157,8 @@ public class MainActivity extends Activity {
             Jarvis.grantWithRoot(app);
             handler.post(() -> Jarvis.startIfReady(app));
         });
+        WifiKeeper.start(this);
+        askLocationOnce();
     }
 
     @Override
@@ -164,7 +167,7 @@ public class MainActivity extends Activity {
         inForeground = true;
         updateClock();
         refreshTiles();
-        refreshNavIcon();
+        map.refreshLocation();
         lastMediaKey = "";
         lastPlaying = null;
         tick = 0;
@@ -279,6 +282,8 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.btn_prev).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.btn_next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
+        findViewById(R.id.btn_rew).setOnClickListener(v -> seekBy(-10000));
+        findViewById(R.id.btn_ff).setOnClickListener(v -> seekBy(10000));
         playButton.setOnClickListener(v -> {
             MediaController mc = currentController();
             if (mc != null) {
@@ -366,14 +371,17 @@ public class MainActivity extends Activity {
             lastMediaKey = key;
             musicSource.setText(getString(R.string.playing_now, appLabel));
             musicTitle.setText(title != null ? title : appLabel);
-            musicArtist.setText(artist != null ? artist : "");
+            String album = md != null ? md.getString(MediaMetadata.METADATA_KEY_ALBUM) : null;
+            String sub = artist != null ? artist : "";
+            if (album != null && !album.isEmpty() && !album.equals(title)) sub = sub.isEmpty() ? album : sub + " · " + album;
+            musicArtist.setText(sub);
             Bitmap art = null;
             if (md != null) {
                 art = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                 if (art == null) art = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
             }
-            if (art != null) musicIcon.setImageBitmap(art);
-            else musicIcon.setImageDrawable(appIconOr(pkg));
+            if (art != null) setArt(art);
+            else setArtPlaceholder(appIconOr(pkg));
             if (title != null) {
                 mediaPrefs.edit().putString("title", title).putString("artist", artist)
                         .putString("pkg", pkg).apply();
@@ -417,19 +425,35 @@ public class MainActivity extends Activity {
             musicSource.setText(getString(R.string.playing_now, shortcuts.label(Shortcuts.MUSIC)));
             musicTitle.setText(R.string.nothing_playing);
             musicArtist.setText(R.string.allow_music_hint);
-            musicIcon.setImageDrawable(shortcuts.icon(Shortcuts.MUSIC));
+            setArtPlaceholder(shortcuts.icon(Shortcuts.MUSIC));
         } else if (title != null && pkg != null) {
             musicSource.setText(getString(R.string.last_played, shortLabel(pkg)));
             musicTitle.setText(title);
             String artist = mediaPrefs.getString("artist", null);
             musicArtist.setText(artist != null ? artist : "");
-            musicIcon.setImageDrawable(appIconOr(pkg));
+            setArtPlaceholder(appIconOr(pkg));
         } else {
             musicSource.setText(getString(R.string.playing_now, shortcuts.label(Shortcuts.MUSIC)));
             musicTitle.setText(R.string.nothing_playing);
             musicArtist.setText(R.string.tap_to_open);
-            musicIcon.setImageDrawable(shortcuts.icon(Shortcuts.MUSIC));
+            setArtPlaceholder(shortcuts.icon(Shortcuts.MUSIC));
         }
+    }
+
+    /** Capa de verdade: preenche o quadro todo. */
+    private void setArt(Bitmap art) {
+        musicIcon.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        musicIcon.setPadding(0, 0, 0, 0);
+        musicIcon.setImageBitmap(art);
+    }
+
+    /** Sem capa: ícone do app centralizado, menor. */
+    private void setArtPlaceholder(Drawable d) {
+        int pad = Math.round(Math.min(musicIcon.getWidth(), musicIcon.getHeight()) * 0.28f);
+        if (pad <= 0) pad = Math.round(40 * getResources().getDisplayMetrics().density);
+        musicIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        musicIcon.setPadding(pad, pad, pad, pad);
+        musicIcon.setImageDrawable(d);
     }
 
     private String shortLabel(String pkg) {
@@ -471,13 +495,33 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void refreshNavIcon() {
-        Drawable d = AppList.iconOf(this, Shortcuts.PKG_WAZE);
-        if (d == null) {
-            d = getDrawable(android.R.drawable.ic_dialog_map).mutate();
-            d.setTint(getColor(R.color.text));
+    /** Pede a localização uma vez (para o mapa). */
+    private void askLocationOnce() {
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        SharedPreferences p = getSharedPreferences("map", MODE_PRIVATE);
+        if (p.getBoolean("asked", false)) return;
+        p.edit().putBoolean("asked", true).apply();
+        requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
+                android.Manifest.permission.ACCESS_COARSE_LOCATION}, 21);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        if (requestCode == 21) map.refreshLocation();
+    }
+
+    private void seekBy(long deltaMs) {
+        MediaController mc = currentController();
+        if (mc == null) return;
+        PlaybackState st = mc.getPlaybackState();
+        if (st == null) return;
+        long pos = st.getPosition();
+        if (st.getState() == PlaybackState.STATE_PLAYING && st.getLastPositionUpdateTime() > 0) {
+            pos += (long) ((SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime()) * st.getPlaybackSpeed());
         }
-        navIcon.setImageDrawable(d);
+        mc.getTransportControls().seekTo(Math.max(0, pos + deltaMs));
+        handler.postDelayed(this::updateMedia, 300);
     }
 
     // ---------- atalhos ----------
@@ -635,7 +679,9 @@ public class MainActivity extends Activity {
                 getString(R.string.debloat_title),
                 getString(R.string.reenable),
                 getString(R.string.allow_music),
-                getString(R.string.label_jarvis)
+                getString(R.string.label_jarvis),
+                getString(WifiKeeper.isEnabled(app) ? R.string.wifi_keep_on : R.string.wifi_keep_off),
+                getString(BluetoothAutoPlay.isEnabled(app) ? R.string.bt_autoplay_on : R.string.bt_autoplay_off)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.more)
@@ -651,8 +697,16 @@ public class MainActivity extends Activity {
                         });
                     } else if (which == 2) {
                         allowButton.performClick();
-                    } else {
+                    } else if (which == 3) {
                         startSafely(new Intent(this, JarvisSettingsActivity.class));
+                    } else if (which == 4) {
+                        boolean on = !WifiKeeper.isEnabled(app);
+                        WifiKeeper.setEnabled(app, on);
+                        Toast.makeText(app, on ? R.string.wifi_keep_on : R.string.wifi_keep_off, Toast.LENGTH_SHORT).show();
+                    } else {
+                        boolean on = !BluetoothAutoPlay.isEnabled(app);
+                        BluetoothAutoPlay.setEnabled(app, on);
+                        Toast.makeText(app, on ? R.string.bt_autoplay_on : R.string.bt_autoplay_off, Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(R.string.close, null)

@@ -80,24 +80,18 @@ final class Shortcuts {
         return null;
     }
 
+    /** Ícones próprios do RClean Car (v0.4), grandes e sem quadrado. */
     Drawable icon(String slot) {
-        if (!APPS.equals(slot)) {
-            String pkg = packageFor(slot);
-            Drawable d = pkg != null ? AppList.iconOf(ctx, pkg) : null;
-            if (d != null) return d;
-        }
         int res;
         switch (slot) {
-            case AUTO: res = android.R.drawable.ic_menu_directions; break;
-            case MUSIC: res = android.R.drawable.ic_media_play; break;
-            case BLUETOOTH: res = android.R.drawable.stat_sys_data_bluetooth; break;
-            case RADIO: res = android.R.drawable.ic_lock_silent_mode_off; break;
-            case VIDEOS: res = android.R.drawable.ic_menu_slideshow; break;
-            default: res = android.R.drawable.ic_menu_sort_by_size; break;
+            case AUTO: res = R.drawable.ic_tile_auto; break;
+            case MUSIC: res = R.drawable.ic_tile_ytm; break;
+            case BLUETOOTH: res = R.drawable.ic_tile_bt; break;
+            case RADIO: res = R.drawable.ic_tile_radio; break;
+            case VIDEOS: res = R.drawable.ic_tile_videos; break;
+            default: res = R.drawable.ic_tile_apps; break;
         }
-        Drawable d = ctx.getDrawable(res).mutate();
-        d.setTint(ctx.getColor(R.color.text));
-        return d;
+        return ctx.getDrawable(res);
     }
 
     void set(String slot, String pkg) {

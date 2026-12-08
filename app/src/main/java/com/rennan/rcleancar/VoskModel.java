@@ -91,11 +91,34 @@ final class VoskModel {
             con.disconnect();
         }
 
+        try (InputStream zin = new FileInputStream(zip)) {
+            unzip(c, zin);
+        } finally {
+            zip.delete();
+        }
+        if (!isInstalled(c)) throw new IOException("arquivo do modelo incompleto");
+        if (progress != null) progress.onProgress(100);
+    }
+
+    /** Descompacta o zip do modelo para a pasta da central (sobrescreve a anterior). */
+    private static void unzip(Context c, InputStream raw) throws IOException {
+        synchronized (VoskModel.class) {
+            if (model != null) {
+                // dá tempo do serviço do Jarvis parar de usar o modelo antigo
+                try {
+                    Thread.sleep(1500);
+                } catch (InterruptedException ignored) { }
+                try {
+                    model.close();
+                } catch (Exception ignored) { }
+                model = null;
+            }
+        }
         File dest = root(c);
         deleteRecursive(dest);
         if (!dest.mkdirs()) throw new IOException("não consegui criar a pasta do modelo");
         String destPath = dest.getCanonicalPath() + File.separator;
-        try (ZipInputStream zin = new ZipInputStream(new BufferedInputStream(new FileInputStream(zip)))) {
+        try (ZipInputStream zin = new ZipInputStream(new BufferedInputStream(raw))) {
             ZipEntry e;
             byte[] buf = new byte[32768];
             while ((e = zin.getNextEntry()) != null) {
@@ -112,11 +135,34 @@ final class VoskModel {
                     }
                 }
             }
-        } finally {
-            zip.delete();
         }
-        if (!isInstalled(c)) throw new IOException("arquivo do modelo incompleto");
-        if (progress != null) progress.onProgress(100);
+    }
+
+    /** Procura o zip da voz (vosk-model*.zip) na raiz do pendrive, cartão ou memória da central. */
+    static File findOnStorage() {
+        java.util.List<File> roots = new java.util.ArrayList<>();
+        File storage = new File("/storage");
+        File[] vols = storage.listFiles();
+        if (vols != null) for (File v : vols) roots.add(v);
+        roots.add(new File("/storage/emulated/0"));
+        roots.add(new File("/storage/emulated/0/Download"));
+        roots.add(new File("/mnt/usb_storage"));
+        roots.add(new File("/mnt/media_rw"));
+        for (File r : roots) {
+            File[] files = r.listFiles();
+            if (files == null) continue;
+            for (File f : files) {
+                String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+                if (f.isFile() && n.startsWith("vosk-model") && n.endsWith(".zip")) return f;
+            }
+        }
+        return null;
+    }
+
+    /** Instala a voz a partir de um zip (arquivo do pendrive). Rodar fora da thread principal. */
+    static void importFrom(Context c, InputStream zip) throws IOException {
+        unzip(c, zip);
+        if (!isInstalled(c)) throw new IOException("esse arquivo não é o modelo de voz do Vosk");
     }
 
     private static void deleteRecursive(File f) {

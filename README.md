@@ -25,6 +25,12 @@ Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de f
   (offline, gratuito, Apache 2.0); o modelo em português (~31 MB) é baixado uma vez nas
   configurações do Jarvis (segure o botão laranja de microfone). O comando usa o
   reconhecimento do Google quando há internet e o Vosk quando não há.
+- **Visual 0.4**: vidro minimalista em azul-marinho, capa grande da música com 5 controles,
+  **mapa real da região** (OpenStreetMap, tema escuro, © colaboradores do OpenStreetMap) com
+  botão "Ir para casa · Waze", ícones próprios grandes e Jarvis em azul/rosa.
+- **Ao conectar o celular no Bluetooth**, volta a tocar o que estava tocando na central.
+- **Wi-Fi sempre ativo**: segura o Wi-Fi acordado e reconecta sozinho (desliga em Mais…).
+- **Importar voz do pendrive**: coloque `vosk-model-small-pt-0.3.zip` na raiz do pendrive.
 - **Atualização automática** pelo GitHub (veja abaixo).
 - Segure o **relógio** para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
 
