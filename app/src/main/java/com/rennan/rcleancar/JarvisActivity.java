@@ -41,7 +41,7 @@ public class JarvisActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private OrbView orb;
-    private TextView status, said, action;
+    private TextView status, said, action, engine;
     private TextToSpeech tts;
     private boolean ttsReady;
     private SpeechRecognizer google;
@@ -63,7 +63,7 @@ public class JarvisActivity extends Activity {
 
         tts = new TextToSpeech(this, st -> {
             if (st == TextToSpeech.SUCCESS) {
-                tts.setLanguage(new Locale("pt", "BR"));
+                BrazilVoice.apply(tts);
                 tts.setSpeechRate(1.05f);
                 tts.setPitch(0.9f);
                 ttsReady = true;
@@ -108,6 +108,9 @@ public class JarvisActivity extends Activity {
 
         col.addView(brand);
         col.addView(status);
+        engine = text(11, 0xFF85B7EB);
+        engine.setPadding(0, (int) (4 * d), 0, 0);
+        col.addView(engine);
         col.addView(said);
         col.addView(action);
         root.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -170,6 +173,7 @@ public class JarvisActivity extends Activity {
     }
 
     private void listenGoogle() {
+        engine.setText("Google pt-BR · online");
         google = SpeechRecognizer.createSpeechRecognizer(this);
         google.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(Bundle params) { }
@@ -216,6 +220,7 @@ public class JarvisActivity extends Activity {
     }
 
     private void listenVosk() {
+        engine.setText("Vosk · offline");
         try {
             voskRecognizer = new Recognizer(VoskModel.get(this), 16000.0f);
             vosk = new SpeechService(voskRecognizer, 16000.0f);
@@ -254,7 +259,34 @@ public class JarvisActivity extends Activity {
             return;
         }
         said.setText("\"" + text + "\"");
-        reply(CommandRouter.route(getApplicationContext(), text));
+        CommandRouter.Reply r = CommandRouter.route(getApplicationContext(), text);
+        if (r.askAi && GeminiClient.isEnabled(this)) {
+            askAi(r.query);
+        } else {
+            reply(r);
+        }
+    }
+
+    /** Pergunta livre: vai para o Gemini fora da thread principal e responde falando. */
+    private void askAi(final String question) {
+        status.setText("PENSANDO");
+        engine.setText("Gemini · online");
+        action.setText("…");
+        orb.setMode(OrbView.LISTENING);
+        orb.setLevel(0.3f);
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            String answer;
+            try {
+                answer = GeminiClient.ask(app, question);
+            } catch (GeminiClient.AiException e) {
+                answer = e.getMessage();
+            }
+            final String spoken = answer;
+            handler.post(() -> {
+                if (!isFinishing()) reply(new CommandRouter.Reply(spoken, null));
+            });
+        }).start();
     }
 
     private void reply(CommandRouter.Reply r) {

@@ -29,10 +29,19 @@ final class CommandRouter {
     static final class Reply {
         final String speech;
         final Runnable action;
+        /** Não é comando do carro: a pergunta (query) vai para a IA, se estiver ligada. */
+        final boolean askAi;
+        final String query;
 
         Reply(String speech, Runnable action) {
+            this(speech, action, false, null);
+        }
+
+        Reply(String speech, Runnable action, boolean askAi, String query) {
             this.speech = speech;
             this.action = action;
+            this.askAi = askAi;
+            this.query = query;
         }
     }
 
@@ -110,7 +119,8 @@ final class CommandRouter {
             return new Reply("Tocando " + q + ", senhor.", () -> playSearch(c, q));
         }
 
-        return new Reply("Desculpe, senhor, não entendi. Pode repetir?", null);
+        // Não é comando do carro: pergunta livre (vai para a IA, se configurada).
+        return new Reply("Desculpe, senhor, não entendi. Pode repetir?", null, true, raw.trim());
     }
 
     // ---------- ações ----------

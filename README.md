@@ -31,6 +31,9 @@ Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de f
 - **Ao conectar o celular no Bluetooth**, volta a tocar o que estava tocando na central.
 - **Wi-Fi sempre ativo**: segura o Wi-Fi acordado e reconecta sozinho (desliga em Mais…).
 - **Importar voz do pendrive**: coloque `vosk-model-small-pt-0.3.zip` na raiz do pendrive.
+- **IA no Jarvis (0.5)**: perguntas livres vão para o Gemini (plano grátis do Google AI Studio);
+  comandos do carro continuam offline. A chave é colada nas configurações do Jarvis e fica só
+  na central. Voz brasileira forçada e indicação do reconhecimento em uso.
 - **Atualização automática** pelo GitHub (veja abaixo).
 - Segure o **relógio** para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
 

@@ -110,6 +110,28 @@
     <string name="jarvis_import_not_found">Coloque o vosk-model-small-pt-0.3.zip na raiz do pendrive e tente de novo</string>
     <string name="jarvis_import_fail">Não consegui instalar a voz: %1$s</string>
 
+    <!-- Inteligência (Gemini) -->
+    <string name="ai_section">Inteligência (Gemini)</string>
+    <string name="ai_hint">Perguntas livres vão para a IA do Google (plano grátis). Comandos do carro continuam offline. A chave fica só nesta central. Não fale senhas nem assuntos sensíveis: no plano grátis o Google pode usar as conversas.</string>
+    <string name="ai_switch">Usar IA para perguntas livres</string>
+    <string name="ai_no_key">Nenhuma chave configurada</string>
+    <string name="ai_key_label">Chave: %1$s</string>
+    <string name="ai_paste">Colar chave</string>
+    <string name="ai_type">Digitar chave</string>
+    <string name="ai_test">Testar IA</string>
+    <string name="ai_remove">Apagar chave</string>
+    <string name="ai_key_invalid">Isso não parece uma chave do Gemini (começa com AIza)</string>
+    <string name="ai_key_saved">Chave salva</string>
+    <string name="ai_testing">Testando a IA…</string>
+    <string name="ai_test_ok">Funcionando: %1$s</string>
+    <string name="ai_status">Voz: %1$s\nReconhecimento: %2$s\nPerguntas à IA hoje: %3$d</string>
+    <string name="voice_checking">verificando…</string>
+    <string name="voice_br_ok">Português (Brasil) ✓</string>
+    <string name="voice_br_missing">voz brasileira não instalada (toque no botão abaixo)</string>
+    <string name="voice_install">Instalar voz em português (Brasil)</string>
+    <string name="rec_google">Google pt-BR (online), Vosk sem internet</string>
+    <string name="rec_vosk">só Vosk (offline)</string>
+
     <!-- Mapa -->
     <string name="map_you_are_here">Você está aqui · © OpenStreetMap</string>
     <string name="map_go_home">Ir para casa · Waze</string>

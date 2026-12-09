@@ -33,6 +33,10 @@ public class JarvisSettingsActivity extends Activity {
     private Switch enabledSwitch;
     private Button overlayButton;
     private Button importButton;
+    private TextView aiKeyView, aiStatus;
+    private Button voiceInstallButton;
+    private android.speech.tts.TextToSpeech ttsCheck;
+    private Boolean brVoiceOk;
     private static final int REQ_PICK = 12;
     private static final int REQ_STORAGE = 13;
 
@@ -82,6 +86,44 @@ public class JarvisSettingsActivity extends Activity {
             startActivity(new Intent(this, JarvisActivity.class));
         }));
 
+        // ---------- Inteligência (Gemini) ----------
+        col.addView(title(getString(R.string.ai_section), 18));
+        col.addView(body(getString(R.string.ai_hint)));
+        Switch aiSwitch = new Switch(this);
+        aiSwitch.setText(R.string.ai_switch);
+        aiSwitch.setTextColor(getColor(R.color.text));
+        aiSwitch.setTextSize(17);
+        aiSwitch.setPadding(0, dp(10), 0, dp(4));
+        aiSwitch.setChecked(GeminiClient.isSwitchOn(this));
+        aiSwitch.setOnCheckedChangeListener((b, on) -> GeminiClient.setSwitch(this, on));
+        col.addView(aiSwitch);
+        aiKeyView = body("");
+        aiKeyView.setTextSize(16);
+        aiKeyView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        aiKeyView.setPadding(0, dp(8), 0, 0);
+        col.addView(aiKeyView);
+        col.addView(button(getString(R.string.ai_paste), v -> pasteKey()));
+        col.addView(button(getString(R.string.ai_type), v -> typeKey()));
+        col.addView(button(getString(R.string.ai_test), v -> testAi()));
+        col.addView(button(getString(R.string.ai_remove), v -> {
+            GeminiClient.setKey(this, "");
+            GeminiClient.forget();
+            refresh();
+        }));
+        aiStatus = body("");
+        aiStatus.setPadding(0, dp(12), 0, 0);
+        aiStatus.setLineSpacing(0, 1.3f);
+        col.addView(aiStatus);
+        voiceInstallButton = button(getString(R.string.voice_install), v -> {
+            try {
+                startActivity(new Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
+        voiceInstallButton.setVisibility(View.GONE);
+        col.addView(voiceInstallButton);
+
         col.addView(title(getString(R.string.jarvis_contacts_section), 18));
         col.addView(body(getString(R.string.jarvis_contacts_hint)));
         contactsBox = new LinearLayout(this);
@@ -96,6 +138,11 @@ public class JarvisSettingsActivity extends Activity {
         scroll.setBackgroundColor(getColor(R.color.bg));
         scroll.addView(col);
         setContentView(scroll);
+
+        ttsCheck = new android.speech.tts.TextToSpeech(this, st -> {
+            brVoiceOk = st == android.speech.tts.TextToSpeech.SUCCESS && BrazilVoice.apply(ttsCheck);
+            runOnUiThread(this::refresh);
+        });
 
         final Context app = getApplicationContext();
         new Thread(() -> {
@@ -209,6 +256,85 @@ public class JarvisSettingsActivity extends Activity {
         if (!overlay) modelStatus.append("\n" + getString(R.string.jarvis_overlay_missing));
         overlayButton.setVisibility(overlay ? View.GONE : View.VISIBLE);
         renderContacts();
+        refreshAi();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (ttsCheck != null) ttsCheck.shutdown();
+        super.onDestroy();
+    }
+
+    private void refreshAi() {
+        if (aiKeyView == null) return;
+        String k = GeminiClient.key(this);
+        aiKeyView.setText(k.isEmpty() ? getString(R.string.ai_no_key) : getString(R.string.ai_key_label, GeminiClient.masked(k)));
+        String voice = brVoiceOk == null ? getString(R.string.voice_checking)
+                : brVoiceOk ? getString(R.string.voice_br_ok) : getString(R.string.voice_br_missing);
+        String rec = android.speech.SpeechRecognizer.isRecognitionAvailable(this)
+                ? getString(R.string.rec_google) : getString(R.string.rec_vosk);
+        aiStatus.setText(getString(R.string.ai_status, voice, rec, GeminiClient.usedToday(this)));
+        voiceInstallButton.setVisibility(Boolean.FALSE.equals(brVoiceOk) ? View.VISIBLE : View.GONE);
+    }
+
+    private void pasteKey() {
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        CharSequence t = null;
+        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+            t = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+        }
+        saveKey(t == null ? "" : t.toString());
+    }
+
+    private void typeKey() {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        input.setHint("AIza…");
+        input.setSingleLine(true);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ai_type)
+                .setView(box)
+                .setPositiveButton(R.string.jarvis_save, (d, w) -> saveKey(input.getText().toString()))
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void saveKey(String raw) {
+        String k = raw == null ? "" : raw.replaceAll("\\s", "");
+        if (!k.startsWith("AIza") || k.length() < 30) {
+            Toast.makeText(this, R.string.ai_key_invalid, Toast.LENGTH_LONG).show();
+            return;
+        }
+        GeminiClient.setKey(this, k);
+        GeminiClient.forget();
+        Toast.makeText(this, R.string.ai_key_saved, Toast.LENGTH_SHORT).show();
+        refresh();
+    }
+
+    private void testAi() {
+        if (GeminiClient.key(this).isEmpty()) {
+            Toast.makeText(this, R.string.ai_no_key, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, R.string.ai_testing, Toast.LENGTH_SHORT).show();
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            String msg;
+            try {
+                msg = getString(R.string.ai_test_ok, GeminiClient.ask(app, "Diga olá ao Rennan em uma frase curta."));
+            } catch (GeminiClient.AiException e) {
+                msg = e.getMessage();
+            }
+            GeminiClient.forget();
+            final String m = msg;
+            runOnUiThread(() -> {
+                Toast.makeText(app, m, Toast.LENGTH_LONG).show();
+                refreshAi();
+            });
+        }).start();
     }
 
     private void downloadModel() {
