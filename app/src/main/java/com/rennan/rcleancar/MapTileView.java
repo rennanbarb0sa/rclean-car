@@ -58,7 +58,7 @@ public class MapTileView extends View {
     private LocationManager lm;
 
     private final LocationListener listener = new LocationListener() {
-        @Override public void onLocationChanged(Location l) { setLocation(l); }
+        @Override public void onLocationChanged(Location l) { moveTo(l); }
         @Override public void onStatusChanged(String p, int s, Bundle e) { }
         @Override public void onProviderEnabled(String p) { }
         @Override public void onProviderDisabled(String p) { }
@@ -72,12 +72,12 @@ public class MapTileView extends View {
         super(c, a);
         density = getResources().getDisplayMetrics().density;
         tilePaint.setColorFilter(new ColorMatrixColorFilter(darkMatrix()));
-        dot.setColor(0xFF378ADD);
-        halo.setColor(0x38378ADD);
+        dot.setColor(0xFF2F7FE0);
+        halo.setColor(0x2E7FD3F5);
         ring.setStyle(Paint.Style.STROKE);
         ring.setColor(0xFFFFFFFF);
         ring.setStrokeWidth(2.5f * density);
-        text.setColor(0xFF9C9FC4);
+        text.setColor(0xFF9FC6DA);
         text.setTextSize(13 * density);
         text.setTextAlign(Paint.Align.CENTER);
     }
@@ -124,6 +124,24 @@ public class MapTileView extends View {
         } catch (Exception ignored) { }
     }
 
+    /** Posição nova do GPS: só redesenha se o carro andou uns 20 m (economiza processador). */
+    void moveTo(Location l) {
+        if (!Double.isNaN(lat)) {
+            float[] d = new float[1];
+            Location.distanceBetween(lat, lon, l.getLatitude(), l.getLongitude(), d);
+            if (d[0] < 20) return;
+        }
+        setLocation(l);
+    }
+
+    double lat() {
+        return lat;
+    }
+
+    double lon() {
+        return lon;
+    }
+
     private void setLocation(Location l) {
         lat = l.getLatitude();
         lon = l.getLongitude();
@@ -159,7 +177,7 @@ public class MapTileView extends View {
     @Override
     protected void onDraw(Canvas c) {
         int w = getWidth(), h = getHeight();
-        c.drawColor(0xFF1A1D3A);
+        c.drawColor(0xFF10293A);
         if (Double.isNaN(lat)) {
             c.drawText(getContext().getString(R.string.map_waiting), w / 2f, h / 2f, text);
             return;

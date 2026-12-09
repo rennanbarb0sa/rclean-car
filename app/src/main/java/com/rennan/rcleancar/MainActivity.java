@@ -36,7 +36,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -48,9 +47,10 @@ public class MainActivity extends Activity {
     /** Usado pelo Updater para não reinstalar com a tela inicial aberta. */
     static volatile boolean inForeground;
 
-    private static final int[] TILE_IDS = {R.id.tile1, R.id.tile2, R.id.tile3, R.id.tile4, R.id.tile5, R.id.tile6};
+    /** Barra lateral (v0.6): 5 atalhos + botão de todos os apps. */
+    private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4, R.id.side5};
     private static final String[] TILE_SLOTS = {Shortcuts.AUTO, Shortcuts.MUSIC, Shortcuts.BLUETOOTH,
-            Shortcuts.RADIO, Shortcuts.VIDEOS, Shortcuts.APPS};
+            Shortcuts.RADIO, Shortcuts.VIDEOS};
     private static final Locale PT_BR = new Locale("pt", "BR");
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -58,7 +58,12 @@ public class MainActivity extends Activity {
     private Shortcuts shortcuts;
     private SharedPreferences mediaPrefs;
 
-    private TextView greeting, clock, ramView, btView, wifiView;
+    private TextView clock, statusLine;
+    private TextView weatherCity, weatherTemp, weatherDesc, speedValue, speedUnit;
+    private OrbView orb;
+    private View geminiDot;
+    private android.location.LocationManager gps;
+    private long lastFix;
     private TextView musicSource, musicTitle, musicArtist, musicPos, musicDur, allowButton;
     private ImageView musicIcon;
     private MapTileView map;
@@ -73,10 +78,11 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             updateMedia();
+            if (SystemClock.elapsedRealtime() - lastFix > 6000) showSpeed(-1);
             if (tick++ % 5 == 0) {
-                updateRam();
-                updateBluetooth();
-                updateWifi();
+                updateStatus();
+                updateGeminiDot();
+                maybeRefreshWeather();
             }
             handler.postDelayed(this, 1000);
         }
@@ -105,11 +111,15 @@ public class MainActivity extends Activity {
         shortcuts = new Shortcuts(this);
         mediaPrefs = getSharedPreferences("media", MODE_PRIVATE);
 
-        greeting = findViewById(R.id.greeting);
         clock = findViewById(R.id.clock);
-        ramView = findViewById(R.id.ram);
-        btView = findViewById(R.id.bt_status);
-        wifiView = findViewById(R.id.wifi_status);
+        statusLine = findViewById(R.id.status_line);
+        weatherCity = findViewById(R.id.weather_city);
+        weatherTemp = findViewById(R.id.weather_temp);
+        weatherDesc = findViewById(R.id.weather_desc);
+        speedValue = findViewById(R.id.speed_value);
+        speedUnit = findViewById(R.id.speed_unit);
+        orb = findViewById(R.id.jarvis_mini);
+        geminiDot = findViewById(R.id.gemini_dot);
         musicSource = findViewById(R.id.music_source);
         musicTitle = findViewById(R.id.music_title);
         musicArtist = findViewById(R.id.music_artist);
@@ -122,7 +132,7 @@ public class MainActivity extends Activity {
         playButton = findViewById(R.id.btn_play);
         map = findViewById(R.id.map);
 
-        // Segurar o relógio (ou a saudação) abre o menu do RClean Car.
+        // Segurar a hora (topo da barra lateral) abre o menu do RClean Car.
         View header = findViewById(R.id.header_left);
         header.setOnLongClickListener(v -> {
             showAbout();
@@ -150,15 +160,19 @@ public class MainActivity extends Activity {
         });
         mic.setOnLongClickListener(v -> startSafely(new Intent(this, JarvisSettingsActivity.class)));
 
-        UpdateJob.schedule(this);
+        // Início rápido: a tela aparece primeiro; o resto sobe uns segundos depois.
         final Context app = getApplicationContext();
-        bg.execute(() -> {
-            MediaListener.ensureEnabled(app);
-            Jarvis.grantWithRoot(app);
-            handler.post(() -> Jarvis.startIfReady(app));
-        });
-        WifiKeeper.start(this);
-        askLocationOnce();
+        handler.postDelayed(() -> WifiKeeper.start(app), 1500);
+        handler.postDelayed(() -> {
+            UpdateJob.schedule(app);
+            bg.execute(() -> {
+                MediaListener.ensureEnabled(app);
+                Jarvis.grantWithRoot(app);
+                handler.post(() -> Jarvis.startIfReady(app));
+            });
+        }, 4000);
+        handler.postDelayed(this::askLocationOnce, 2500);
+        showWeather();
     }
 
     @Override
@@ -167,13 +181,17 @@ public class MainActivity extends Activity {
         inForeground = true;
         updateClock();
         refreshTiles();
+        orb.setAnimating(true);
         map.refreshLocation();
+        startGps();
         lastMediaKey = "";
         lastPlaying = null;
         tick = 0;
         handler.removeCallbacks(ticker);
         handler.post(ticker);
-        Cleaner.maybeClean(this, () -> handler.post(this::updateRam));
+        handler.postDelayed(() -> {
+            if (inForeground) Cleaner.maybeClean(this, null);
+        }, 8000);
         if (!Debloat.wasPrompted(this)) handler.postDelayed(this::offerDebloat, 2500);
         handler.postDelayed(this::offerPendingUpdate, 1500);
     }
@@ -207,6 +225,8 @@ public class MainActivity extends Activity {
         super.onPause();
         inForeground = false;
         handler.removeCallbacks(ticker);
+        orb.setAnimating(false);
+        stopGps();
     }
 
     @Override
@@ -224,49 +244,122 @@ public class MainActivity extends Activity {
         // É a tela inicial: "voltar" não faz nada.
     }
 
-    // ---------- topo: saudação, relógio, status ----------
+    // ---------- barra lateral: hora e status ----------
 
     private void updateClock() {
-        Date now = new Date();
         String pattern = DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm";
-        clock.setText(new SimpleDateFormat(pattern, PT_BR).format(now));
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        int res = hour < 12 ? R.string.good_morning : hour < 18 ? R.string.good_afternoon : R.string.good_evening;
-        String day = new SimpleDateFormat("EEE, d MMM", PT_BR).format(now);
-        greeting.setText(getString(res, getString(R.string.user_name)) + "  ·  " + day);
+        clock.setText(new SimpleDateFormat(pattern, PT_BR).format(new Date()));
     }
 
-    private void updateRam() {
+    private String freeRam() {
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         am.getMemoryInfo(mi);
-        double gb = mi.availMem / 1024.0 / 1024.0 / 1024.0;
-        ramView.setText(getString(R.string.ram_free, String.format(PT_BR, "%.1f", gb)));
+        return String.format(PT_BR, "%.1f", mi.availMem / 1024.0 / 1024.0 / 1024.0);
     }
 
-    private void updateBluetooth() {
-        try {
-            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-            if (a == null) btView.setText("");
-            else btView.setText(a.isEnabled() ? R.string.bt_on : R.string.bt_off);
-        } catch (Exception e) {
-            btView.setText("");
-        }
-    }
-
-    private void updateWifi() {
-        boolean on = false;
+    private void updateStatus() {
+        boolean wifi = false;
         try {
             ConnectivityManager cm = getSystemService(ConnectivityManager.class);
             for (Network n : cm.getAllNetworks()) {
                 NetworkCapabilities nc = cm.getNetworkCapabilities(n);
                 if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    on = true;
+                    wifi = true;
                     break;
                 }
             }
         } catch (Exception ignored) { }
-        wifiView.setText(on ? R.string.wifi_on : R.string.wifi_off);
+        boolean bt = false;
+        try {
+            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+            bt = a != null && a.isEnabled();
+        } catch (Exception ignored) { }
+        String line = getString(wifi ? R.string.status_wifi : R.string.status_no_wifi);
+        if (bt) line += " · " + getString(R.string.status_bt);
+        statusLine.setText(line);
+    }
+
+    private boolean hasNetwork() {
+        try {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities nc = n != null ? cm.getNetworkCapabilities(n) : null;
+            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Pontinho do orbe: azul = Gemini pronto; cinza = sem chave ou sem internet. */
+    private void updateGeminiDot() {
+        boolean on = GeminiClient.isEnabled(this) && hasNetwork();
+        ((android.graphics.drawable.GradientDrawable) geminiDot.getBackground().mutate())
+                .setColor(getColor(on ? R.color.accent : R.color.dot_off));
+        findViewById(R.id.btn_jarvis).setContentDescription(getString(on ? R.string.gemini_dot_on : R.string.gemini_dot_off));
+    }
+
+    // ---------- clima e velocidade ----------
+
+    private void showWeather() {
+        weatherCity.setText(Weather.city(this));
+        if (Weather.has(this)) {
+            weatherTemp.setText(Weather.temp(this));
+            weatherDesc.setText(Weather.describe(this));
+        }
+    }
+
+    /** No máximo a cada 30 minutos, com a última posição do mapa. */
+    private void maybeRefreshWeather() {
+        if (!Weather.isDue(this) || Double.isNaN(map.lat()) || !hasNetwork()) return;
+        final double la = map.lat(), lo = map.lon();
+        final Context app = getApplicationContext();
+        bg.execute(() -> {
+            if (Weather.refresh(app, la, lo)) handler.post(this::showWeather);
+        });
+    }
+
+    private final android.location.LocationListener gpsListener = new android.location.LocationListener() {
+        @Override
+        public void onLocationChanged(android.location.Location l) {
+            lastFix = SystemClock.elapsedRealtime();
+            showSpeed(l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
+            map.moveTo(l); // só redesenha o mapa se o carro andou
+        }
+
+        @Override public void onStatusChanged(String p, int s, Bundle e) { }
+        @Override public void onProviderEnabled(String p) { }
+        @Override public void onProviderDisabled(String p) { showSpeed(-1); }
+    };
+
+    /** GPS só enquanto a tela inicial está aberta (1 leitura por segundo). */
+    @SuppressWarnings("MissingPermission")
+    private void startGps() {
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        try {
+            if (gps == null) gps = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+            if (gps.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
+                gps.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000, 0,
+                        gpsListener, Looper.getMainLooper());
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void stopGps() {
+        try {
+            if (gps != null) gps.removeUpdates(gpsListener);
+        } catch (Exception ignored) { }
+    }
+
+    private int shownSpeed = Integer.MIN_VALUE;
+
+    private void showSpeed(float kmh) {
+        int v = kmh < 0 ? -1 : (kmh < 3 ? 0 : Math.round(kmh));
+        if (v == shownSpeed) return;
+        shownSpeed = v;
+        speedValue.setText(v < 0 ? "--" : String.valueOf(v));
+        speedUnit.setText(v < 0 ? R.string.speed_no_gps : R.string.speed_unit);
     }
 
     // ---------- música ----------
@@ -508,7 +601,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
-        if (requestCode == 21) map.refreshLocation();
+        if (requestCode == 21) {
+            map.refreshLocation();
+            startGps();
+        }
     }
 
     private void seekBy(long deltaMs) {
@@ -527,6 +623,7 @@ public class MainActivity extends Activity {
     // ---------- atalhos ----------
 
     private void setupTiles() {
+        findViewById(R.id.side_apps).setOnClickListener(v -> open(Shortcuts.APPS));
         for (int i = 0; i < TILE_IDS.length; i++) {
             final String slot = TILE_SLOTS[i];
             View tile = findViewById(TILE_IDS[i]);
@@ -542,9 +639,9 @@ public class MainActivity extends Activity {
 
     private void refreshTiles() {
         for (int i = 0; i < TILE_IDS.length; i++) {
-            View tile = findViewById(TILE_IDS[i]);
-            ((TextView) tile.findViewById(R.id.tile_label)).setText(shortcuts.label(TILE_SLOTS[i]));
-            ((ImageView) tile.findViewById(R.id.tile_icon)).setImageDrawable(shortcuts.icon(TILE_SLOTS[i]));
+            ImageView tile = findViewById(TILE_IDS[i]);
+            tile.setImageDrawable(shortcuts.icon(TILE_SLOTS[i]));
+            tile.setContentDescription(shortcuts.label(TILE_SLOTS[i]));
         }
     }
 
@@ -654,7 +751,7 @@ public class MainActivity extends Activity {
         final Context app = getApplicationContext();
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME)
-                .setMessage(R.string.about_msg)
+                .setMessage(getString(R.string.about_ram, freeRam()) + "\n\n" + getString(R.string.about_msg))
                 .setPositiveButton(R.string.update_now, (d, w) -> {
                     Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show();
                     bg.execute(() -> {
@@ -664,10 +761,7 @@ public class MainActivity extends Activity {
                 })
                 .setNeutralButton(R.string.clean_now, (d, w) -> bg.execute(() -> {
                     int n = Cleaner.clean(app);
-                    handler.post(() -> {
-                        updateRam();
-                        Toast.makeText(app, getString(R.string.cleaned, n), Toast.LENGTH_SHORT).show();
-                    });
+                    handler.post(() -> Toast.makeText(app, getString(R.string.cleaned, n), Toast.LENGTH_SHORT).show());
                 }))
                 .setNegativeButton(R.string.more, (d, w) -> showMore())
                 .show();

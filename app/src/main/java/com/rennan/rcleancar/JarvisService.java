@@ -34,6 +34,8 @@ public class JarvisService extends Service implements RecognitionListener {
 
     private static JarvisService instance;
     private static volatile boolean paused;
+    /** Um vídeo está tocando (modo econômico: não ouve para o vídeo não engasgar). */
+    private static volatile boolean videoHold;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SpeechService speech;
@@ -44,6 +46,12 @@ public class JarvisService extends Service implements RecognitionListener {
     /** Pausa (true) ou retoma (false) a escuta. Chamado pelo JarvisActivity. */
     static void setPaused(boolean p) {
         paused = p;
+        JarvisService s = instance;
+        if (s != null) s.handler.post(s::refresh);
+    }
+
+    static void setVideoPlaying(boolean playing) {
+        videoHold = playing;
         JarvisService s = instance;
         if (s != null) s.handler.post(s::refresh);
     }
@@ -85,7 +93,8 @@ public class JarvisService extends Service implements RecognitionListener {
 
     /** Liga ou desliga o microfone conforme o estado (pausado, em ligação, desativado). */
     private void refresh() {
-        boolean shouldListen = !paused && !inCall() && Jarvis.isEnabled(this) && Jarvis.hasMic(this);
+        boolean shouldListen = !paused && !inCall() && Jarvis.isEnabled(this) && Jarvis.hasMic(this)
+                && !(videoHold && Jarvis.isEco(this));
         if (shouldListen && !listening) startListening();
         else if (!shouldListen && listening) stopListening();
         if (!Jarvis.isEnabled(this)) stopSelf();

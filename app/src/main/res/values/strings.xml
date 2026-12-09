@@ -152,4 +152,31 @@
     <string name="video_heavy">⚠ Formato pesado (%1$s): pode não abrir. Baixe em H.264 720p.</string>
     <string name="video_failed">Este vídeo não abriu nesta central. Pulando para o próximo…</string>
     <string name="video_end">Fim da pasta</string>
+
+    <!-- v0.6: estilo iOS -->
+    <string name="map_attribution">© OpenStreetMap</string>
+    <string name="home_title">Casa</string>
+    <string name="home_sub">toque para ir no Waze</string>
+    <string name="weather_label">Clima</string>
+    <string name="weather_waiting">aguardando…</string>
+    <string name="speed_label">Velocidade</string>
+    <string name="speed_unit">km/h · GPS</string>
+    <string name="speed_no_gps">sem sinal de GPS</string>
+    <string name="status_wifi">Wi-Fi</string>
+    <string name="status_no_wifi">sem Wi-Fi</string>
+    <string name="status_bt">BT</string>
+    <string name="about_ram">RAM livre: %1$s GB</string>
+    <string name="gemini_dot_on">Jarvis com Gemini ligado</string>
+    <string name="gemini_dot_off">Jarvis sem Gemini (sem chave ou sem internet)</string>
+    <string name="jarvis_eco">Modo econômico</string>
+    <string name="jarvis_eco_hint">Começa a ouvir 1 minuto depois de ligar a central e para de ouvir enquanto um vídeo toca. Deixa a central mais leve.</string>
+    <string name="w_clear">Céu limpo</string>
+    <string name="w_partly">Parcialmente nublado</string>
+    <string name="w_cloudy">Nublado</string>
+    <string name="w_fog">Neblina</string>
+    <string name="w_drizzle">Garoa</string>
+    <string name="w_rain_light">Chuva fraca</string>
+    <string name="w_rain">Chuva</string>
+    <string name="w_rain_heavy">Chuva forte</string>
+    <string name="w_storm">Tempestade</string>
 </resources>

@@ -1,16 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Fundo azul-marinho e textos (vidro minimalista, v0.4) -->
-    <color name="bg">#FF070A24</color>
-    <color name="text">#FFECEDFB</color>
-    <color name="text_secondary">#FF9C9FC4</color>
+    <!-- Tema azul estilo iOS/CarPlay (v0.6) -->
+    <color name="bg">#FF0A2233</color>
+    <color name="text">#FFF2F8FC</color>
+    <color name="text_secondary">#FF9FC6DA</color>
 
     <!-- Vidro: branco translúcido por cima do fundo -->
-    <color name="glass">#12FFFFFF</color>
+    <color name="glass">#1AFFFFFF</color>
     <color name="glass_border">#24FFFFFF</color>
-    <color name="glass_track">#26FFFFFF</color>
+    <color name="glass_track">#2EFFFFFF</color>
+    <color name="sidebar">#47000000</color>
+    <color name="pill">#C70A2233</color>
+    <color name="accent">#FF7FD3F5</color>
+    <color name="accent_blue">#FF2F7FE0</color>
+    <color name="dot_off">#FF6B7C88</color>
 
-    <color name="accent_music">#FFE24B4A</color>
+    <color name="accent_music">#FFF2F8FC</color>
     <color name="warning">#FFFAC775</color>
 
     <!-- Jarvis azul/rosa -->

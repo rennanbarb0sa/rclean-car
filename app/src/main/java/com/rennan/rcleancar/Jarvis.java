@@ -44,10 +44,29 @@ final class Jarvis {
         prefs(c).edit().putBoolean("enabled", on).apply();
     }
 
+    /** Modo econômico (padrão ligado): espera 1 min depois de ligar e não ouve durante vídeos. */
+    static boolean isEco(Context c) {
+        return prefs(c).getBoolean("eco", true);
+    }
+
+    static void setEco(Context c, boolean on) {
+        prefs(c).edit().putBoolean("eco", on).apply();
+    }
+
+    private static final long ECO_BOOT_DELAY_MS = 60_000L;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+
     /** Liga o serviço de escuta, se o Jarvis estiver ativo e pronto. */
     static void startIfReady(Context c) {
-        Context app = c.getApplicationContext();
+        final Context app = c.getApplicationContext();
         if (!isEnabled(app) || !VoskModel.isInstalled(app) || !hasMic(app)) return;
+        long sinceBoot = android.os.SystemClock.elapsedRealtime();
+        if (isEco(app) && sinceBoot < ECO_BOOT_DELAY_MS) {
+            // Central acabou de ligar: deixa a tela inicial, o Bluetooth e a música subirem primeiro.
+            MAIN.removeCallbacksAndMessages(null);
+            MAIN.postDelayed(() -> startIfReady(app), ECO_BOOT_DELAY_MS - sinceBoot + 500);
+            return;
+        }
         Intent it = new Intent(app, JarvisService.class);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(it);

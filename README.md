@@ -34,13 +34,21 @@ Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de f
 - **IA no Jarvis (0.5)**: perguntas livres vão para o Gemini (plano grátis do Google AI Studio);
   comandos do carro continuam offline. A chave é colada nas configurações do Jarvis e fica só
   na central. Voz brasileira forçada e indicação do reconhecimento em uso.
+- **Visual 0.6 estilo iOS/CarPlay** em azul: barra lateral fina com hora, Jarvis e atalhos
+  squircle (Android Auto, YT Music, Bluetooth, Rádio, Vídeos, todos os apps); widgets de vidro
+  com mapa, música, **clima** (Open-Meteo, grátis, a cada 30 min) e **velocidade pelo GPS**.
+  Fonte Inter (SIL OFL 1.1, veja `licenses/Inter-OFL.txt`). O pontinho no orbe mostra o Gemini
+  (azul = pronto, cinza = sem chave ou sem internet).
+- **Mais leve (0.6)**: Jarvis em modo econômico (começa 1 min após ligar e não ouve durante
+  vídeos), animações paradas fora da tela inicial, mapa só redesenha quando o carro anda,
+  tela inicial carrega primeiro e o resto depois, "Limpar" nunca fecha o app de música.
 - **Atualização automática** pelo GitHub (veja abaixo).
-- Segure o **relógio** para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
+- Segure a **hora** (topo da barra lateral) para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
 
 ## Como a atualização automática funciona
 
 1. A central confere este repositório ao ligar e a cada 3 horas, quando tem internet.
-2. Se houver um Release mais novo, baixa o `rclean-car.apk` (menos de 1 MB).
+2. Se houver um Release mais novo, baixa o `rclean-car.apk` (poucos MB).
 3. Só aceita o APK se for o mesmo app, mais novo e **assinado com a mesma chave**.
 4. Instala sozinha via root quando a tela inicial não está aberta e nada está tocando,
    quando a tela apaga ou quando a central liga.

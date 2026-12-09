@@ -44,6 +44,7 @@ final class Cleaner {
         int count = 0;
         for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
             if ((ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) continue;
+            if ((ai.flags & ApplicationInfo.FLAG_STOPPED) != 0) continue; // já está fechado
             if (keep.contains(ai.packageName)) continue;
             try {
                 am.killBackgroundProcesses(ai.packageName);
@@ -59,6 +60,9 @@ final class Cleaner {
         keep.add(Shortcuts.PKG_WAZE);
         keep.add(Shortcuts.PKG_YT_MUSIC);
         keep.add("com.termux");
+        // Último app de música (o Bluetooth retoma por ele): nunca fecha, para a música não parar.
+        String lastMedia = c.getSharedPreferences("media", Context.MODE_PRIVATE).getString("pkg", null);
+        if (lastMedia != null) keep.add(lastMedia);
 
         Shortcuts s = new Shortcuts(c);
         for (String slot : new String[]{Shortcuts.AUTO, Shortcuts.MUSIC, Shortcuts.BLUETOOTH,

@@ -34,6 +34,7 @@ public class OrbView extends View {
     private final RectF oval = new RectF();
 
     private int mode = IDLE;
+    private boolean animating = true;
     private float t, level;
 
     public OrbView(Context c) {
@@ -53,6 +54,13 @@ public class OrbView extends View {
 
     void setMode(int m) {
         mode = m;
+    }
+
+    /** Pausa a animação quando a tela não está à vista (economiza processador). */
+    void setAnimating(boolean on) {
+        if (animating == on) return;
+        animating = on;
+        if (on) invalidate();
     }
 
     /** Volume da voz (0..1) para a esfera reagir enquanto você fala. */
@@ -95,7 +103,8 @@ public class OrbView extends View {
         c.restore();
         c.drawCircle(cx, cy, R, ring);
 
-        // pequena no botão: 15 quadros/s; grande na tela do Jarvis: 30 quadros/s
-        postInvalidateDelayed(small ? 66 : 33);
+        // pequena no botão: 12 quadros/s; grande na tela do Jarvis: 30 quadros/s.
+        // Parada quando outra tela está por cima ou a esfera está escondida.
+        if (animating && isShown()) postInvalidateDelayed(small ? 83 : 33);
     }
 }

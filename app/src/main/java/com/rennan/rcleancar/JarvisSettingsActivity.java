@@ -65,6 +65,16 @@ public class JarvisSettingsActivity extends Activity {
         });
         col.addView(enabledSwitch);
 
+        Switch ecoSwitch = new Switch(this);
+        ecoSwitch.setText(R.string.jarvis_eco);
+        ecoSwitch.setTextColor(getColor(R.color.text));
+        ecoSwitch.setTextSize(17);
+        ecoSwitch.setChecked(Jarvis.isEco(this));
+        ecoSwitch.setPadding(0, dp(8), 0, dp(4));
+        ecoSwitch.setOnCheckedChangeListener((b, on) -> Jarvis.setEco(this, on));
+        col.addView(ecoSwitch);
+        col.addView(body(getString(R.string.jarvis_eco_hint)));
+
         col.addView(title(getString(R.string.jarvis_voice_section), 18));
         modelStatus = body("");
         col.addView(modelStatus);

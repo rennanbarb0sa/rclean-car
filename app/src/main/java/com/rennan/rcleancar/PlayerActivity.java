@@ -139,11 +139,13 @@ public class PlayerActivity extends Activity {
     protected void onResume() {
         super.onResume();
         hideSystemBars();
+        JarvisService.setVideoPlaying(true);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        JarvisService.setVideoPlaying(false);
         if (video != null) {
             resumePosition = video.getCurrentPosition();
             video.pause();

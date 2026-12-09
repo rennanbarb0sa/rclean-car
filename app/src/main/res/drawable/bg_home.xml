@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Fundo azul com dois círculos suaves (v0.6) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><color android:color="@color/bg" /></item>
-    <item android:width="560dp" android:height="560dp" android:gravity="top|start" android:left="-160dp" android:top="-240dp">
-        <shape android:shape="oval"><solid android:color="#8C26215C" /></shape>
+    <item android:width="620dp" android:height="620dp" android:gravity="top|end" android:right="-200dp" android:top="-320dp">
+        <shape android:shape="oval"><solid android:color="#8C12506E" /></shape>
     </item>
-    <item android:width="460dp" android:height="460dp" android:gravity="bottom|end" android:right="-130dp" android:bottom="-260dp">
-        <shape android:shape="oval"><solid android:color="#594B1528" /></shape>
+    <item android:width="460dp" android:height="460dp" android:gravity="bottom|start" android:left="80dp" android:bottom="-260dp">
+        <shape android:shape="oval"><solid android:color="#CC0F3D55" /></shape>
     </item>
 </layer-list>
