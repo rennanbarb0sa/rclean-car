@@ -37,13 +37,7 @@ final class VoskModel {
 
     /** Pasta do modelo (a que tem "conf" ou "am" dentro), ou null. */
     static File modelDir(Context c) {
-        File r = root(c);
-        if (looksLikeModel(r)) return r;
-        File[] kids = r.listFiles();
-        if (kids != null) {
-            for (File k : kids) if (k.isDirectory() && looksLikeModel(k)) return k;
-        }
-        return null;
+        return deepFind(root(c), 3);
     }
 
     private static boolean looksLikeModel(File d) {
@@ -91,17 +85,19 @@ final class VoskModel {
             con.disconnect();
         }
 
-        try (InputStream zin = new FileInputStream(zip)) {
-            unzip(c, zin);
+        try {
+            unzip(c, zip);
         } finally {
             zip.delete();
         }
-        if (!isInstalled(c)) throw new IOException("arquivo do modelo incompleto");
         if (progress != null) progress.onProgress(100);
     }
 
-    /** Descompacta o zip do modelo para a pasta da central (sobrescreve a anterior). */
-    private static void unzip(Context c, InputStream raw) throws IOException {
+    /**
+     * Descompacta o zip do modelo para a pasta da central (sobrescreve a anterior).
+     * Usa ZipFile (lê o índice do zip), que é mais confiável que ler em sequência.
+     */
+    private static void unzip(Context c, File zipFile) throws IOException {
         synchronized (VoskModel.class) {
             if (model != null) {
                 // dá tempo do serviço do Jarvis parar de usar o modelo antigo
@@ -117,24 +113,38 @@ final class VoskModel {
         File dest = root(c);
         deleteRecursive(dest);
         if (!dest.mkdirs()) throw new IOException("não consegui criar a pasta do modelo");
-        String destPath = dest.getCanonicalPath() + File.separator;
-        try (ZipInputStream zin = new ZipInputStream(new BufferedInputStream(raw))) {
-            ZipEntry e;
+
+        int entries = 0, files = 0;
+        StringBuilder seen = new StringBuilder();
+        try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zipFile)) {
+            java.util.Enumeration<? extends ZipEntry> all = zf.entries();
             byte[] buf = new byte[32768];
-            while ((e = zin.getNextEntry()) != null) {
-                File f = new File(dest, e.getName());
-                if (!f.getCanonicalPath().startsWith(destPath)) continue; // proteção contra caminhos maliciosos
-                if (e.isDirectory()) {
+            while (all.hasMoreElements()) {
+                ZipEntry e = all.nextElement();
+                entries++;
+                String name = e.getName().replace('\\', '/');
+                if (seen.length() < 120) seen.append(name).append("; ");
+                // proteção contra caminhos maliciosos (../ ou caminho absoluto)
+                if (name.startsWith("/") || name.contains("../") || name.equals("..")) continue;
+                File f = new File(dest, name);
+                if (e.isDirectory() || name.endsWith("/")) {
                     f.mkdirs();
-                } else {
-                    File parent = f.getParentFile();
-                    if (parent != null) parent.mkdirs();
-                    try (OutputStream out = new FileOutputStream(f)) {
-                        int n;
-                        while ((n = zin.read(buf)) != -1) out.write(buf, 0, n);
-                    }
+                    continue;
                 }
+                File parent = f.getParentFile();
+                if (parent != null) parent.mkdirs();
+                try (InputStream in = zf.getInputStream(e); OutputStream out = new FileOutputStream(f)) {
+                    int n;
+                    while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                }
+                files++;
             }
+        } catch (java.util.zip.ZipException ze) {
+            throw new IOException("o arquivo não é um zip válido ou está incompleto (" + ze.getMessage() + ")");
+        }
+        if (entries == 0) throw new IOException("o zip está vazio");
+        if (!isInstalled(c)) {
+            throw new IOException("descompactei " + files + " arquivos, mas não achei a pasta do modelo. Conteúdo: " + seen);
         }
     }
 
@@ -159,10 +169,36 @@ final class VoskModel {
         return null;
     }
 
-    /** Instala a voz a partir de um zip (arquivo do pendrive). Rodar fora da thread principal. */
-    static void importFrom(Context c, InputStream zip) throws IOException {
+    /** Instala a voz a partir do zip do pendrive/Download. Rodar fora da thread principal. */
+    static void importFrom(Context c, File zip) throws IOException {
         unzip(c, zip);
-        if (!isInstalled(c)) throw new IOException("esse arquivo não é o modelo de voz do Vosk");
+    }
+
+    /** Instala a voz a partir de um arquivo escolhido no seletor (copia para o cache antes). */
+    static void importFrom(Context c, InputStream in) throws IOException {
+        File tmp = new File(c.getCacheDir(), "vosk-import.zip");
+        try (OutputStream out = new FileOutputStream(tmp)) {
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) != -1) out.write(b, 0, n);
+        }
+        try {
+            unzip(c, tmp);
+        } finally {
+            tmp.delete();
+        }
+    }
+
+    /** Procura a pasta do modelo também um nível abaixo (alguns zips têm pasta dentro de pasta). */
+    private static File deepFind(File d, int depth) {
+        if (d == null || depth < 0 || !d.isDirectory()) return null;
+        if (looksLikeModel(d)) return d;
+        File[] kids = d.listFiles();
+        if (kids != null) for (File k : kids) {
+            File r = deepFind(k, depth - 1);
+            if (r != null) return r;
+        }
+        return null;
     }
 
     private static void deleteRecursive(File f) {

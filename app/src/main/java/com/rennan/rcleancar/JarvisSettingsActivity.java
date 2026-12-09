@@ -154,9 +154,9 @@ public class JarvisSettingsActivity extends Activity {
                 });
                 return;
             }
-            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            try {
                 runOnUiThread(() -> importButton.setText(R.string.jarvis_import_installing));
-                VoskModel.importFrom(app, in);
+                VoskModel.importFrom(app, f);
                 onImported(null);
             } catch (Exception e) {
                 onImported(e);
