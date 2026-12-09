@@ -41,7 +41,9 @@ final class VoskModel {
     }
 
     private static boolean looksLikeModel(File d) {
-        return new File(d, "am").isDirectory() || new File(d, "conf").isDirectory();
+        // formato novo (am/, conf/) ou antigo, tudo numa pasta só (final.mdl), como o small-pt-0.3
+        return new File(d, "am").isDirectory() || new File(d, "conf").isDirectory()
+                || new File(d, "final.mdl").isFile();
     }
 
     static boolean isInstalled(Context c) {
