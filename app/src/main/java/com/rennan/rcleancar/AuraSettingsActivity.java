@@ -272,6 +272,7 @@ public class AuraSettingsActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (ttsCheck != null) ttsCheck.shutdown();
+        if (receiver != null) receiver.stop();
         super.onDestroy();
     }
 
@@ -331,12 +332,6 @@ public class AuraSettingsActivity extends Activity {
                     if (receiver != null) receiver.stop();
                 })
                 .show();
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (receiver != null) receiver.stop();
-        super.onDestroy();
     }
 
     private void pasteKey() {
