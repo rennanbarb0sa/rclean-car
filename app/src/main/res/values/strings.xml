@@ -116,6 +116,14 @@
     <string name="ai_switch">Conversar pelo Gemini Live</string>
     <string name="ai_no_key">Nenhuma chave configurada</string>
     <string name="ai_key_label">Chave: %1$s</string>
+    <string name="ai_receive">Receber chave pelo celular</string>
+    <string name="ai_receive_msg">No celular, conectado na mesma rede da central (o roteador do celular serve), abra no navegador:\n\n%1$s\n\nCódigo: %2$s\n\nCole a chave, digite o código e toque em Enviar. Fica aberto por 5 minutos.</string>
+    <string name="ai_receive_no_net">A central não está em nenhuma rede. Conecte no Wi-Fi ou no roteador do celular.</string>
+    <string name="ai_receive_fail">Não consegui abrir a página. Feche e tente de novo.</string>
+    <string name="offline_mode">Modo offline · %1$s</string>
+    <string name="offline_off">Gemini desligado nos ajustes</string>
+    <string name="offline_no_key">sem chave do Gemini</string>
+    <string name="offline_no_net">sem internet</string>
     <string name="ai_paste">Colar chave</string>
     <string name="ai_type">Digitar chave</string>
     <string name="ai_test">Testar conexão</string>

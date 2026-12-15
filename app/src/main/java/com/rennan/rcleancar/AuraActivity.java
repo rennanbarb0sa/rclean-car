@@ -97,8 +97,15 @@ public class AuraActivity extends Activity {
         duckMusic();
 
         Context app = getApplicationContext();
-        if (Aura.hasOnline(app) && Aura.hasNetwork(app)) startLive(true);
-        else startOffline();
+        if (Aura.hasOnline(app) && Aura.hasNetwork(app)) {
+            startLive(true);
+        } else {
+            startOffline();
+            // diz por que está offline, para saber o que arrumar
+            int why = !Aura.isOnlineOn(app) ? R.string.offline_off
+                    : Aura.key(app).isEmpty() ? R.string.offline_no_key : R.string.offline_no_net;
+            engine.setText(getString(R.string.offline_mode, getString(why)));
+        }
     }
 
     private void buildUi() {
@@ -334,6 +341,7 @@ public class AuraActivity extends Activity {
     }
 
     private void fallbackOffline(String why) {
+        offlineReason = why;
         if (live != null) {
             live.close();
             live = null;
@@ -557,8 +565,10 @@ public class AuraActivity extends Activity {
     // Offline: Google/Vosk + comandos fixos + voz do Android
     // =====================================================================
 
+    private String offlineReason;
+
     private void startOffline() {
-        engine.setText("Modo offline");
+        engine.setText(offlineReason != null ? "Modo offline · " + offlineReason : "Modo offline");
         tts = new TextToSpeech(this, st -> {
             if (st == TextToSpeech.SUCCESS) {
                 BrazilVoice.apply(tts);
@@ -621,7 +631,7 @@ public class AuraActivity extends Activity {
     }
 
     private void listenGoogle() {
-        engine.setText("Modo offline · reconhecimento Google");
+        if (offlineReason == null && engine.getText().toString().equals("Modo offline")) engine.setText("Modo offline · reconhecimento Google");
         google = SpeechRecognizer.createSpeechRecognizer(this);
         google.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(Bundle params) { }
@@ -671,7 +681,7 @@ public class AuraActivity extends Activity {
     }
 
     private void listenVosk() {
-        engine.setText("Modo offline · Vosk");
+        if (engine.getText().toString().equals("Modo offline")) engine.setText("Modo offline · Vosk");
         try {
             voskRecognizer = new Recognizer(VoskModel.get(this), 16000.0f);
             vosk = new SpeechService(voskRecognizer, 16000.0f);

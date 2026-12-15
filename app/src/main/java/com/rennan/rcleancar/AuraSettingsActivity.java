@@ -112,6 +112,7 @@ public class AuraSettingsActivity extends Activity {
         aiKeyView.setTypeface(android.graphics.Typeface.MONOSPACE);
         aiKeyView.setPadding(0, dp(8), 0, 0);
         col.addView(aiKeyView);
+        col.addView(button(getString(R.string.ai_receive), v -> receiveKey()));
         col.addView(button(getString(R.string.ai_paste), v -> pasteKey()));
         col.addView(button(getString(R.string.ai_type), v -> typeKey()));
         col.addView(button(getString(R.string.ai_test), v -> testAi()));
@@ -284,6 +285,58 @@ public class AuraSettingsActivity extends Activity {
                 ? getString(R.string.rec_google) : getString(R.string.rec_vosk);
         aiStatus.setText(getString(R.string.ai_status, voice, rec, Aura.voice(this)));
         voiceInstallButton.setVisibility(Boolean.FALSE.equals(brVoiceOk) ? View.VISIBLE : View.GONE);
+    }
+
+    private KeyReceiver receiver;
+
+    /** Recebe a chave pelo navegador do celular (mesma rede), sem digitar na central. */
+    private void receiveKey() {
+        String ip = KeyReceiver.localIp();
+        if (ip == null) {
+            Toast.makeText(this, R.string.ai_receive_no_net, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (receiver != null) receiver.stop();
+        final AlertDialog[] dlg = new AlertDialog[1];
+        receiver = new KeyReceiver(new KeyReceiver.Callback() {
+            @Override
+            public void onKey(String key) {
+                Aura.setKey(AuraSettingsActivity.this, key);
+                Aura.setOnline(AuraSettingsActivity.this, true);
+                Toast.makeText(AuraSettingsActivity.this, R.string.ai_key_saved, Toast.LENGTH_LONG).show();
+                if (dlg[0] != null) dlg[0].dismiss();
+                refresh();
+            }
+
+            @Override
+            public void onStopped() {
+                if (dlg[0] != null && dlg[0].isShowing()) dlg[0].dismiss();
+            }
+        });
+        if (!receiver.start()) {
+            Toast.makeText(this, R.string.ai_receive_fail, Toast.LENGTH_LONG).show();
+            return;
+        }
+        TextView msg = new TextView(this);
+        msg.setTextColor(getColor(R.color.text));
+        msg.setTextSize(20);
+        msg.setPadding(dp(24), dp(12), dp(24), 0);
+        msg.setLineSpacing(0, 1.3f);
+        msg.setText(getString(R.string.ai_receive_msg, "http://" + ip + ":" + KeyReceiver.PORT, receiver.code));
+        dlg[0] = new AlertDialog.Builder(this)
+                .setTitle(R.string.ai_receive)
+                .setView(msg)
+                .setNegativeButton(R.string.close, null)
+                .setOnDismissListener(d -> {
+                    if (receiver != null) receiver.stop();
+                })
+                .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (receiver != null) receiver.stop();
+        super.onDestroy();
     }
 
     private void pasteKey() {

@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.vosk.Recognizer;
 import org.vosk.android.RecognitionListener;
@@ -112,6 +113,7 @@ public class AuraService extends Service implements RecognitionListener {
     private void startListening() {
         try {
             recognizer = new Recognizer(VoskModel.get(this), 16000.0f, GRAMMAR);
+            recognizer.setWords(true); // traz a confiança de cada palavra
             speech = new SpeechService(recognizer, 16000.0f);
             listening = speech.startListening(this);
         } catch (Exception e) {
@@ -137,20 +139,27 @@ public class AuraService extends Service implements RecognitionListener {
         }
     }
 
-    private void check(String json, String key) {
-        String text;
+    /** Confiança mínima do Vosk para aceitar "aura" (abaixo disso é barulho ou outra palavra). */
+    private static final double MIN_CONF = 0.85;
+
+    /**
+     * Só aceita o resultado final (não o parcial) e só quando a fala começa com "aura" e
+     * o Vosk tem confiança alta. Assim barulho e conversa não abrem a Aura sozinha.
+     */
+    private void check(String json) {
         try {
-            text = new JSONObject(json).optString(key, "");
-        } catch (Exception e) {
-            return;
-        }
-        if (text.isEmpty()) return;
-        for (String w : WAKE) {
-            if (text.contains(w)) {
-                trigger();
-                return;
+            JSONObject o = new JSONObject(json);
+            String text = o.optString("text", "").trim();
+            if (text.isEmpty()) return;
+            String[] words = text.split("\\s+");
+            if (!WAKE[0].equals(words[0])) return;
+            JSONArray res = o.optJSONArray("result");
+            if (res != null && res.length() > 0) {
+                JSONObject w = res.getJSONObject(0);
+                if (!WAKE[0].equals(w.optString("word")) || w.optDouble("conf", 0) < MIN_CONF) return;
             }
-        }
+            trigger();
+        } catch (Exception ignored) { }
     }
 
     private void trigger() {
@@ -179,17 +188,17 @@ public class AuraService extends Service implements RecognitionListener {
 
     @Override
     public void onPartialResult(String hypothesis) {
-        check(hypothesis, "partial");
+        // parcial ignorado: com a lista curta, qualquer som vira "aura" no meio da frase
     }
 
     @Override
     public void onResult(String hypothesis) {
-        check(hypothesis, "text");
+        check(hypothesis);
     }
 
     @Override
     public void onFinalResult(String hypothesis) {
-        check(hypothesis, "text");
+        check(hypothesis);
     }
 
     @Override
