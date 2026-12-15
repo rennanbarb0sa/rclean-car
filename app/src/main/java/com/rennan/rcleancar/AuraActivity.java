@@ -75,6 +75,9 @@ public class AuraActivity extends Activity {
     private long tailUntil, lastActivity;
     private final StringBuilder modelText = new StringBuilder();
     private final StringBuilder userText = new StringBuilder();
+    /** Resposta esperando confirmação (só envia numa segunda chamada, em até 90 s). */
+    private String pendingReplyTo, pendingReplyText;
+    private long pendingReplyAt;
 
     // ---------- offline ----------
     private TextToSpeech tts;
@@ -386,6 +389,8 @@ public class AuraActivity extends Activity {
                 + "tocar_musica, midia, volume e hora_atual. Confirme em poucas palavras o que vai fazer, por exemplo "
                 + "\"Traçando rota para casa.\" A rota, a ligação e a música começam quando você termina de falar. "
                 + "Para notícias, clima, placares ou qualquer coisa atual, use a busca do Google. "
+                + "Mensagens: ler_mensagens lê as novas do WhatsApp; para responder, use responder_mensagem, leia o texto "
+                + "de volta e só envie depois que o motorista confirmar. Leia as mensagens de forma natural e curta. "
                 + "Se o motorista se despedir ou disser que é só isso, chame encerrar_conversa. "
                 + "Nunca incentive mexer no celular dirigindo e, se algo parecer perigoso, avise com calma. "
                 + (fav.length() > 0 ? "Contatos favoritos para ligar: " + fav + ". " : "Ainda não há contatos favoritos salvos. ");
@@ -403,6 +408,10 @@ public class AuraActivity extends Activity {
                         enumProp("acao", new String[]{"pausar", "continuar", "proxima", "anterior"}), "acao"))
                 .put(fn("volume", "Aumenta ou diminui o volume do som do carro.",
                         enumProp("direcao", new String[]{"aumentar", "diminuir"}), "direcao"))
+                .put(fn("ler_mensagens", "Lê as mensagens novas do WhatsApp/Telegram que chegaram na central.", null, null))
+                .put(fn("responder_mensagem", "Responde a última mensagem de uma pessoa. Primeiro chame sem confirmado, "
+                                + "leia o texto para o motorista e pergunte se pode enviar; só depois do sim chame de novo com confirmado=true.",
+                        replyProps(), null))
                 .put(fn("hora_atual", "Diz a hora e a data de agora.", null, null))
                 .put(fn("encerrar_conversa", "Fecha a Aura depois da resposta, quando o motorista se despede.", null, null));
     }
@@ -419,6 +428,13 @@ public class AuraActivity extends Activity {
 
     private static JSONObject props(String name, String type, String desc) throws Exception {
         return new JSONObject().put(name, new JSONObject().put("type", type.toUpperCase(Locale.ROOT)).put("description", desc));
+    }
+
+    private static JSONObject replyProps() throws Exception {
+        return new JSONObject()
+                .put("contato", new JSONObject().put("type", "STRING").put("description", "Nome de quem mandou a mensagem"))
+                .put("texto", new JSONObject().put("type", "STRING").put("description", "O que responder"))
+                .put("confirmado", new JSONObject().put("type", "BOOLEAN").put("description", "true só depois que o motorista disse sim"));
     }
 
     private static JSONObject enumProp(String name, String[] values) throws Exception {
@@ -479,6 +495,43 @@ public class AuraActivity extends Activity {
                     boolean up = "aumentar".equals(args.optString("direcao"));
                     CommandRouter.volume(c, up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
                     return r.put("ok", true);
+                }
+                case "ler_mensagens": {
+                    JSONArray out = new JSONArray();
+                    List<Messages.Msg> all = Messages.all();
+                    for (int i = all.size() - 1; i >= 0 && out.length() < 6; i--) {
+                        Messages.Msg m = all.get(i);
+                        if (m.read) continue;
+                        out.put(new JSONObject().put("de", m.from).put("texto", m.text).put("app", m.appName()));
+                        Messages.markRead(m);
+                    }
+                    if (!MediaListener.isEnabled(c)) return r.put("erro", "A central ainda não tem acesso às notificações.");
+                    return r.put("mensagens", out).put("total_novas", out.length());
+                }
+                case "responder_mensagem": {
+                    String who = args.optString("contato", "").trim();
+                    String txt = args.optString("texto", "").trim();
+                    Messages.Msg m = Messages.findFrom(who);
+                    if (m == null) return r.put("erro", "Não há mensagem recente dessa pessoa para responder. Só dá para responder quem mandou mensagem.");
+                    if (txt.isEmpty()) return r.put("erro", "Faltou o texto da resposta.");
+                    long now = System.currentTimeMillis();
+                    // Trava no código: só envia se já houve um pedido igual, sem confirmação, há menos de 90 s.
+                    boolean confirmed = args.optBoolean("confirmado", false)
+                            && m.from.equals(pendingReplyTo) && txt.equals(pendingReplyText)
+                            && now - pendingReplyAt < 90_000;
+                    if (!confirmed) {
+                        pendingReplyTo = m.from;
+                        pendingReplyText = txt;
+                        pendingReplyAt = now;
+                        action.setText("Responder " + m.from + ": \"" + txt + "\"?");
+                        return r.put("precisa_confirmar", true).put("para", m.from).put("texto", txt)
+                                .put("instrucao", "Leia o texto para o motorista e pergunte se pode enviar.");
+                    }
+                    pendingReplyTo = null;
+                    boolean ok = Messages.reply(c, m, txt);
+                    action.setText(ok ? "Enviado para " + m.from : "Não consegui enviar");
+                    return ok ? r.put("ok", true).put("enviado_para", m.from)
+                            : r.put("erro", "O WhatsApp não aceitou a resposta pela notificação.");
                 }
                 case "hora_atual": {
                     Calendar cal = Calendar.getInstance();

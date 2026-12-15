@@ -180,4 +180,33 @@
     <string name="w_rain">Chuva</string>
     <string name="w_rain_heavy">Chuva forte</string>
     <string name="w_storm">Tempestade</string>
+
+    <!-- v0.7: telefone, mensagens, vídeos, papéis de parede, Android Auto -->
+    <string name="phone_title">Telefone</string>
+    <string name="phone_keypad">Teclado</string>
+    <string name="phone_edit">Editar favoritos</string>
+    <string name="phone_hint">Toque para ligar. Pela voz: \"Aura, liga pra mãe\".</string>
+    <string name="phone_empty">Nenhum favorito ainda. Toque em \"Editar favoritos\" para adicionar.</string>
+    <string name="msg_title">Mensagens</string>
+    <string name="msg_read_all">Ouvir novas</string>
+    <string name="msg_clear">Limpar</string>
+    <string name="msg_listen">Ouvir</string>
+    <string name="msg_reply">Responder</string>
+    <string name="msg_empty">Nenhuma mensagem nova. As do WhatsApp e do Telegram aparecem aqui quando chegam na central.</string>
+    <string name="msg_no_access">Liberando o acesso às notificações… Se não aparecer nada, toque em \"Mais…\" e em \"Permitir ler a música\".</string>
+    <string name="msg_none_unread">Nenhuma mensagem nova.</string>
+    <string name="msg_dictate">Fale a resposta para %1$s</string>
+    <string name="msg_no_dictation">O reconhecimento de voz não está disponível</string>
+    <string name="msg_confirm_title">Enviar para %1$s?</string>
+    <string name="msg_send">Enviar</string>
+    <string name="msg_sent">Enviado</string>
+    <string name="msg_send_fail">Não consegui enviar</string>
+    <string name="videos_all">Todos</string>
+    <string name="wall_title">Papel de parede</string>
+    <string name="wall_aurora">Aurora (dourado)</string>
+    <string name="wall_sunset">Pôr do Sol</string>
+    <string name="wall_ocean">Oceano</string>
+    <string name="aa_open_on">Abrir Android Auto ao conectar: ligado</string>
+    <string name="aa_open_off">Abrir Android Auto ao conectar: desligado</string>
+    <string name="aa_open_on_hint">Ligado. Desative a abertura automática no próprio app do Android Auto para não abrir duas vezes.</string>
 </resources>

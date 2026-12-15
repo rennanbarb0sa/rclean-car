@@ -18,8 +18,9 @@ import android.view.KeyEvent;
 import java.util.List;
 
 /**
- * Quando o celular conecta no Bluetooth do carro, volta a tocar o que estava tocando NA CENTRAL
- * (ex.: YT Music). Não abre nenhum app por cima: a tela continua na inicial.
+ * Quando o celular conecta no Bluetooth do carro:
+ * - volta a tocar o que estava tocando NA CENTRAL (ex.: YT Music), se ligado;
+ * - abre o Android Auto, só se "Abrir Android Auto ao conectar" estiver ligado (padrão: desligado).
  */
 public class BluetoothAutoPlay extends BroadcastReceiver {
     private static long lastRun;
@@ -32,11 +33,22 @@ public class BluetoothAutoPlay extends BroadcastReceiver {
         c.getSharedPreferences("autoplay", Context.MODE_PRIVATE).edit().putBoolean("on", on).apply();
     }
 
+    /** Abrir o app de Android Auto/CarPlay ao conectar o celular (padrão: desligado). */
+    static boolean isAutoOpen(Context c) {
+        return c.getSharedPreferences("autoplay", Context.MODE_PRIVATE).getBoolean("abrir_aa", false);
+    }
+
+    static void setAutoOpen(Context c, boolean on) {
+        c.getSharedPreferences("autoplay", Context.MODE_PRIVATE).edit().putBoolean("abrir_aa", on).apply();
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!BluetoothDevice.ACTION_ACL_CONNECTED.equals(intent.getAction())) return;
         final Context app = context.getApplicationContext();
-        if (!isEnabled(app)) return;
+        final boolean play = isEnabled(app);
+        final boolean openAuto = isAutoOpen(app);
+        if (!play && !openAuto) return;
         BluetoothDevice dev = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
         if (dev != null) {
             try {
@@ -52,7 +64,16 @@ public class BluetoothAutoPlay extends BroadcastReceiver {
         // Espera o áudio do carro se acomodar antes de dar play.
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             try {
-                resume(app);
+                if (openAuto) {
+                    Intent aa = new Shortcuts(app).intentFor(Shortcuts.AUTO);
+                    if (aa != null) {
+                        try {
+                            app.startActivity(aa);
+                        } catch (Exception ignored) { }
+                    }
+                }
+                // com o Android Auto aberto, a música vem do celular: não dá play na central
+                if (play && !openAuto) resume(app);
             } finally {
                 pr.finish();
             }

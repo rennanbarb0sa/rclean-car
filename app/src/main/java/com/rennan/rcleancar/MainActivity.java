@@ -29,6 +29,7 @@ import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
@@ -47,10 +48,10 @@ public class MainActivity extends Activity {
     /** Usado pelo Updater para não reinstalar com a tela inicial aberta. */
     static volatile boolean inForeground;
 
-    /** Barra lateral (v0.6): 5 atalhos + botão de todos os apps. */
+    /** Barra lateral (v0.7): Waze, Música, Telefone, Mensagens, Vídeos + todos os apps. */
     private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4, R.id.side5};
-    private static final String[] TILE_SLOTS = {Shortcuts.AUTO, Shortcuts.MUSIC, Shortcuts.BLUETOOTH,
-            Shortcuts.RADIO, Shortcuts.VIDEOS};
+    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.PHONE,
+            Shortcuts.MESSAGES, Shortcuts.VIDEOS};
     private static final Locale PT_BR = new Locale("pt", "BR");
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -108,6 +109,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        applyWallpaper();
         shortcuts = new Shortcuts(this);
         mediaPrefs = getSharedPreferences("media", MODE_PRIVATE);
 
@@ -767,6 +769,23 @@ public class MainActivity extends Activity {
                 .show();
     }
 
+    private void applyWallpaper() {
+        View root = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
+        if (root != null) root.setBackground(Wallpaper.make(this));
+    }
+
+    private void pickWallpaper() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.wall_title)
+                .setSingleChoiceItems(Wallpaper.names(this), Wallpaper.index(this), (d, which) -> {
+                    Wallpaper.set(this, Wallpaper.IDS[which]);
+                    applyWallpaper();
+                    d.dismiss();
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
     private void showMore() {
         final Context app = getApplicationContext();
         String[] items = {
@@ -775,7 +794,9 @@ public class MainActivity extends Activity {
                 getString(R.string.allow_music),
                 getString(R.string.label_jarvis),
                 getString(WifiKeeper.isEnabled(app) ? R.string.wifi_keep_on : R.string.wifi_keep_off),
-                getString(BluetoothAutoPlay.isEnabled(app) ? R.string.bt_autoplay_on : R.string.bt_autoplay_off)
+                getString(BluetoothAutoPlay.isEnabled(app) ? R.string.bt_autoplay_on : R.string.bt_autoplay_off),
+                getString(BluetoothAutoPlay.isAutoOpen(app) ? R.string.aa_open_on : R.string.aa_open_off),
+                getString(R.string.wall_title)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.more)
@@ -797,10 +818,16 @@ public class MainActivity extends Activity {
                         boolean on = !WifiKeeper.isEnabled(app);
                         WifiKeeper.setEnabled(app, on);
                         Toast.makeText(app, on ? R.string.wifi_keep_on : R.string.wifi_keep_off, Toast.LENGTH_SHORT).show();
-                    } else {
+                    } else if (which == 5) {
                         boolean on = !BluetoothAutoPlay.isEnabled(app);
                         BluetoothAutoPlay.setEnabled(app, on);
                         Toast.makeText(app, on ? R.string.bt_autoplay_on : R.string.bt_autoplay_off, Toast.LENGTH_SHORT).show();
+                    } else if (which == 6) {
+                        boolean on = !BluetoothAutoPlay.isAutoOpen(app);
+                        BluetoothAutoPlay.setAutoOpen(app, on);
+                        Toast.makeText(app, on ? R.string.aa_open_on_hint : R.string.aa_open_off, Toast.LENGTH_LONG).show();
+                    } else {
+                        pickWallpaper();
                     }
                 })
                 .setNegativeButton(R.string.close, null)

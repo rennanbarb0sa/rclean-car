@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fundo azul com dois círculos suaves (v0.6) -->
+<!-- Fundo dourado com dois círculos suaves (v0.7) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><color android:color="@color/bg" /></item>
     <item android:width="620dp" android:height="620dp" android:gravity="top|end" android:right="-200dp" android:top="-320dp">
-        <shape android:shape="oval"><solid android:color="#8C12506E" /></shape>
+        <shape android:shape="oval"><solid android:color="#8C6B3F0E" /></shape>
     </item>
     <item android:width="460dp" android:height="460dp" android:gravity="bottom|start" android:left="80dp" android:bottom="-260dp">
-        <shape android:shape="oval"><solid android:color="#CC0F3D55" /></shape>
+        <shape android:shape="oval"><solid android:color="#B34A2A08" /></shape>
     </item>
 </layer-list>

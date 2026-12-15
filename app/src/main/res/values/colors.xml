@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema azul estilo iOS/CarPlay (v0.6) -->
-    <color name="bg">#FF0A2233</color>
-    <color name="text">#FFF2F8FC</color>
-    <color name="text_secondary">#FF9FC6DA</color>
+    <!-- Tema dourado da Aura (v0.7) -->
+    <color name="bg">#FF160F07</color>
+    <color name="text">#FFFFF6E6</color>
+    <color name="text_secondary">#FFD8BF94</color>
 
     <!-- Vidro: branco translúcido por cima do fundo -->
     <color name="glass">#1AFFFFFF</color>
     <color name="glass_border">#24FFFFFF</color>
     <color name="glass_track">#2EFFFFFF</color>
     <color name="sidebar">#47000000</color>
-    <color name="pill">#C70A2233</color>
-    <color name="accent">#FF7FD3F5</color>
-    <color name="accent_blue">#FF2F7FE0</color>
+    <color name="pill">#C7160F07</color>
+    <color name="accent">#FFF5B841</color>
+    <color name="accent_blue">#FFE07A1F</color>
     <color name="dot_off">#FF6B7C88</color>
 
-    <color name="accent_music">#FFF2F8FC</color>
+    <color name="accent_music">#FFF5B841</color>
     <color name="warning">#FFFAC775</color>
 
     <!-- Aura dourada (mesmas cores da Aura do PC) -->
@@ -24,6 +24,6 @@
     <color name="aura_gold_light">#FFFFD98A</color>
     <color name="aura_amber">#FFE07A1F</color>
 
-    <color name="bg_dark">#FF050826</color>
+    <color name="bg_dark">#FF0B0703</color>
     <color name="black">#FF000000</color>
 </resources>

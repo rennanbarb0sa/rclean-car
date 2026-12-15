@@ -4,12 +4,28 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
 
 /**
- * Não faz nada sozinho: só existe para o Android deixar o launcher
- * ler a música que está tocando (nome, artista, capa).
+ * Deixa o launcher ler a música que está tocando (nome, artista, capa) e, desde a v0.7,
+ * as mensagens do WhatsApp/Telegram para a Aura ler e responder (ficam só na memória).
  */
 public class MediaListener extends NotificationListenerService {
+
+    @Override
+    public void onListenerConnected() {
+        try {
+            StatusBarNotification[] active = getActiveNotifications();
+            if (active != null) for (StatusBarNotification sbn : active) Messages.onPosted(sbn);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        try {
+            Messages.onPosted(sbn);
+        } catch (Exception ignored) { }
+    }
 
     static boolean isEnabled(Context c) {
         ComponentName cn = new ComponentName(c, MediaListener.class);

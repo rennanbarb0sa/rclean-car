@@ -16,7 +16,11 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Gaveta com todos os apps. Toque abre; segurar abre os detalhes do app. */
+/**
+ * Grade de apps (v0.7): primeiro os atalhos do carro (Telefone, Música, Waze, Mensagens,
+ * Vídeos, Rádio, Android Auto, Aura), depois todos os apps. Toque abre; segurar abre os
+ * detalhes do app.
+ */
 public class AppsActivity extends Activity {
 
     private final List<AppList.Entry> apps = new ArrayList<>();
@@ -27,7 +31,7 @@ public class AppsActivity extends Activity {
         super.onCreate(savedInstanceState);
         int pad = dp(16);
         GridView grid = new GridView(this);
-        grid.setBackgroundColor(getColor(R.color.bg));
+        grid.setBackground(Wallpaper.make(this));
         grid.setPadding(pad, pad, pad, pad);
         grid.setClipToPadding(false);
         grid.setNumColumns(GridView.AUTO_FIT);
@@ -55,7 +59,8 @@ public class AppsActivity extends Activity {
         grid.setAdapter(adapter);
 
         grid.setOnItemClickListener((p, v, i, id) -> {
-            Intent it = getPackageManager().getLaunchIntentForPackage(apps.get(i).pkg);
+            AppList.Entry e = apps.get(i);
+            Intent it = e.intent != null ? e.intent : getPackageManager().getLaunchIntentForPackage(e.pkg);
             if (it != null) {
                 try {
                     startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -63,6 +68,7 @@ public class AppsActivity extends Activity {
             }
         });
         grid.setOnItemLongClickListener((p, v, i, id) -> {
+            if (apps.get(i).intent != null) return false;
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + apps.get(i).pkg)));
@@ -71,13 +77,29 @@ public class AppsActivity extends Activity {
         });
 
         new Thread(() -> {
-            final List<AppList.Entry> loaded = AppList.load(getApplicationContext(), true);
+            final List<AppList.Entry> loaded = new ArrayList<>(carShortcuts());
+            loaded.addAll(AppList.load(getApplicationContext(), true));
             runOnUiThread(() -> {
                 apps.clear();
                 apps.addAll(loaded);
                 adapter.notifyDataSetChanged();
             });
         }).start();
+    }
+
+    private List<AppList.Entry> carShortcuts() {
+        Shortcuts sc = new Shortcuts(this);
+        List<AppList.Entry> out = new ArrayList<>();
+        String[] slots = {Shortcuts.PHONE, Shortcuts.MUSIC, Shortcuts.NAV, Shortcuts.MESSAGES,
+                Shortcuts.VIDEOS, Shortcuts.RADIO, Shortcuts.AUTO};
+        for (String slot : slots) {
+            Intent it = sc.intentFor(slot);
+            if (it == null) continue; // app não instalado (ex.: rádio de outra marca)
+            out.add(new AppList.Entry(slot, sc.label(slot), sc.icon(slot), it));
+        }
+        out.add(new AppList.Entry("aura", getString(R.string.label_jarvis), getDrawable(R.drawable.ic_tile_aura),
+                new Intent(this, AuraActivity.class)));
+        return out;
     }
 
     private int dp(int v) {

@@ -21,11 +21,18 @@ final class AppList {
         final String pkg;
         final String label;
         final Drawable icon;
+        /** Atalho próprio do RClean Car (Telefone, Mensagens...); null = app instalado. */
+        final Intent intent;
 
         Entry(String pkg, String label, Drawable icon) {
+            this(pkg, label, icon, null);
+        }
+
+        Entry(String pkg, String label, Drawable icon, Intent intent) {
             this.pkg = pkg;
             this.label = label;
             this.icon = icon;
+            this.intent = intent;
         }
     }
 
