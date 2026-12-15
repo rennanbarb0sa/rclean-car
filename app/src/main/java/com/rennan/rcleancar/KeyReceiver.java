@@ -126,8 +126,8 @@ final class KeyReceiver {
             } else if (!code.equals(gotCode)) {
                 wrongTries++;
                 reply(s, page("Código errado. Confira o número na tela da central.", true));
-            } else if (!key.startsWith("AIza") || key.length() < 30) {
-                reply(s, page("Isso não parece uma chave do Gemini (começa com AIza). Copie de novo no AI Studio.", true));
+            } else if (!Aura.looksLikeKey(key)) {
+                reply(s, page("Isso não parece uma chave do Gemini (começa com AQ. ou AIza). Copie de novo no AI Studio.", true));
             } else {
                 reply(s, page("Chave recebida! Pode voltar para a central.", false));
                 final String k = key;
@@ -176,7 +176,7 @@ final class KeyReceiver {
             h.append("<p>Cole a chave do Gemini (do AI Studio) e digite o código que aparece na central.</p>")
                     .append("<form method=post action=/>")
                     .append("<label>Código da central</label><input name=codigo inputmode=numeric maxlength=4 autocomplete=off>")
-                    .append("<label>Chave do Gemini</label><input name=chave autocomplete=off autocapitalize=off spellcheck=false placeholder='AIza…'>")
+                    .append("<label>Chave do Gemini</label><input name=chave autocomplete=off autocapitalize=off spellcheck=false placeholder='AQ.… ou AIza…'>")
                     .append("<button>Enviar para a central</button></form>");
         }
         return h.append("</body></html>").toString();

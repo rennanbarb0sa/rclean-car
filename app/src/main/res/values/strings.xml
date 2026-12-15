@@ -128,7 +128,7 @@
     <string name="ai_type">Digitar chave</string>
     <string name="ai_test">Testar conexão</string>
     <string name="ai_remove">Apagar chave</string>
-    <string name="ai_key_invalid">Isso não parece uma chave do Gemini (começa com AIza)</string>
+    <string name="ai_key_invalid">Isso não parece uma chave do Gemini (começa com AQ. ou AIza). Confira letras maiúsculas e minúsculas.</string>
     <string name="ai_key_saved">Chave salva</string>
     <string name="ai_testing">Conectando ao Gemini Live…</string>
     <string name="ai_test_ok">Gemini Live funcionando. A Aura está pronta para conversar.</string>

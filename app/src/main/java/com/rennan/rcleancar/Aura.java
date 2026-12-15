@@ -119,7 +119,17 @@ final class Aura {
         return prefs(c).getString("modelo_live", "gemini-2.5-flash-native-audio-latest");
     }
 
-    /** Chave escondida para mostrar na tela: AIza••••••Xq7 */
+    /**
+     * Confere o formato da chave do Gemini: a antiga (AIza…) ou a nova do AI Studio (AQ.…).
+     * Só letras, números e . _ - (sem espaços), com tamanho de chave de verdade.
+     */
+    static boolean looksLikeKey(String k) {
+        if (k == null || k.length() < 30 || k.length() > 400) return false;
+        if (!k.matches("[A-Za-z0-9._\\-]+")) return false;
+        return k.startsWith("AIza") || k.startsWith("AQ.");
+    }
+
+    /** Chave escondida para mostrar na tela: AIza••••••Xq7 / AQ.A••••••Xq7 */
     static String masked(String k) {
         if (k == null || k.length() < 10) return k == null ? "" : k.replaceAll(".", "•");
         return k.substring(0, 4) + "••••••••••••" + k.substring(k.length() - 3);

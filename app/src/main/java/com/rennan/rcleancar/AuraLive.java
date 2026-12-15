@@ -48,7 +48,7 @@ final class AuraLive {
     }
 
     private static final String URL = "wss://generativelanguage.googleapis.com/ws/"
-            + "google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?key=";
+            + "google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent";
 
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .pingInterval(20, TimeUnit.SECONDS)
@@ -71,7 +71,10 @@ final class AuraLive {
     }
 
     void connect(String key, final JSONObject setup) {
-        Request req = new Request.Builder().url(URL + key).build();
+        // A chave vai no cabeçalho x-goog-api-key, que aceita os dois formatos (AQ. e AIza).
+        // As antigas (AIza) também vão no endereço, como sempre funcionou no PC.
+        String url = key.startsWith("AIza") ? URL + "?key=" + key : URL;
+        Request req = new Request.Builder().url(url).header("x-goog-api-key", key).build();
         ws = HTTP.newWebSocket(req, new WebSocketListener() {
             @Override
             public void onOpen(WebSocket webSocket, Response response) {

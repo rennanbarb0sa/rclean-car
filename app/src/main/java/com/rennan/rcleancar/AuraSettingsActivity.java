@@ -346,7 +346,7 @@ public class AuraSettingsActivity extends Activity {
     private void typeKey() {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        input.setHint("AIza…");
+        input.setHint("AQ.… ou AIza…");
         input.setSingleLine(true);
         LinearLayout box = new LinearLayout(this);
         box.setPadding(dp(20), dp(8), dp(20), 0);
@@ -361,7 +361,7 @@ public class AuraSettingsActivity extends Activity {
 
     private void saveKey(String raw) {
         String k = raw == null ? "" : raw.replaceAll("\\s", "");
-        if (!k.startsWith("AIza") || k.length() < 30) {
+        if (!Aura.looksLikeKey(k)) {
             Toast.makeText(this, R.string.ai_key_invalid, Toast.LENGTH_LONG).show();
             return;
         }
