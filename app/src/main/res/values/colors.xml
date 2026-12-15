@@ -18,11 +18,11 @@
     <color name="accent_music">#FFF2F8FC</color>
     <color name="warning">#FFFAC775</color>
 
-    <!-- Jarvis azul/rosa -->
-    <color name="jarvis_bg">#FF050826</color>
-    <color name="jarvis_blue">#FF378ADD</color>
-    <color name="jarvis_pink">#FFED93B1</color>
-    <color name="jarvis_violet">#FFAFA9EC</color>
+    <!-- Aura dourada (mesmas cores da Aura do PC) -->
+    <color name="aura_bg">#FF140C03</color>
+    <color name="aura_gold">#FFF5B841</color>
+    <color name="aura_gold_light">#FFFFD98A</color>
+    <color name="aura_amber">#FFE07A1F</color>
 
     <color name="bg_dark">#FF050826</color>
     <color name="black">#FF000000</color>

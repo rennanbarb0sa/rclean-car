@@ -62,21 +62,21 @@
             android:theme="@style/Theme.RCleanCar.Player" />
 
         <activity
-            android:name=".JarvisActivity"
+            android:name=".AuraActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|density"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="com.rennan.rcleancar.jarvis"
-            android:theme="@style/Theme.RCleanCar.Jarvis" />
+            android:taskAffinity="com.rennan.rcleancar.aura"
+            android:theme="@style/Theme.RCleanCar.Aura" />
 
         <activity
-            android:name=".JarvisSettingsActivity"
+            android:name=".AuraSettingsActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|density"
             android:exported="false" />
 
         <service
-            android:name=".JarvisService"
+            android:name=".AuraService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
 

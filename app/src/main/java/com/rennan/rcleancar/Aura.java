@@ -16,11 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Configurações do Jarvis e contatos favoritos (ficam só na central). */
-final class Jarvis {
+/**
+ * Configurações da Aura e contatos favoritos (ficam só na central).
+ * O arquivo de preferências continua se chamando "jarvis" para não perder a chave do
+ * Gemini e os contatos que já estavam salvos.
+ */
+final class Aura {
     private static final String PREFS = "jarvis";
 
-    private Jarvis() {}
+    private Aura() {}
 
     static final class Contact {
         final String name;
@@ -56,7 +60,7 @@ final class Jarvis {
     private static final long ECO_BOOT_DELAY_MS = 60_000L;
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
-    /** Liga o serviço de escuta, se o Jarvis estiver ativo e pronto. */
+    /** Liga o serviço de escuta, se a Aura estiver ativa e pronta. */
     static void startIfReady(Context c) {
         final Context app = c.getApplicationContext();
         if (!isEnabled(app) || !VoskModel.isInstalled(app) || !hasMic(app)) return;
@@ -67,7 +71,7 @@ final class Jarvis {
             MAIN.postDelayed(() -> startIfReady(app), ECO_BOOT_DELAY_MS - sinceBoot + 500);
             return;
         }
-        Intent it = new Intent(app, JarvisService.class);
+        Intent it = new Intent(app, AuraService.class);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) app.startForegroundService(it);
             else app.startService(it);
@@ -75,7 +79,62 @@ final class Jarvis {
     }
 
     static void stop(Context c) {
-        c.getApplicationContext().stopService(new Intent(c.getApplicationContext(), JarvisService.class));
+        c.getApplicationContext().stopService(new Intent(c.getApplicationContext(), AuraService.class));
+    }
+
+    // ---------- Gemini Live (online) ----------
+
+    static String key(Context c) {
+        return prefs(c).getString("gemini_key", "").trim();
+    }
+
+    static void setKey(Context c, String k) {
+        prefs(c).edit().putString("gemini_key", k == null ? "" : k.trim()).apply();
+    }
+
+    /** Chave salva e a opção "usar o Gemini" ligada (padrão ligado). */
+    static boolean hasOnline(Context c) {
+        return isOnlineOn(c) && !key(c).isEmpty();
+    }
+
+    static boolean isOnlineOn(Context c) {
+        return prefs(c).getBoolean("gemini_on", true);
+    }
+
+    static void setOnline(Context c, boolean on) {
+        prefs(c).edit().putBoolean("gemini_on", on).apply();
+    }
+
+    /** Voz do Gemini (padrão Kore, a mesma da Aura do PC). */
+    static String voice(Context c) {
+        return prefs(c).getString("voz", "Kore");
+    }
+
+    static void setVoice(Context c, String v) {
+        prefs(c).edit().putString("voz", v).apply();
+    }
+
+    /** Modelo do Gemini Live que funciona no plano grátis. */
+    static String model(Context c) {
+        return prefs(c).getString("modelo_live", "gemini-2.5-flash-native-audio-latest");
+    }
+
+    /** Chave escondida para mostrar na tela: AIza••••••Xq7 */
+    static String masked(String k) {
+        if (k == null || k.length() < 10) return k == null ? "" : k.replaceAll(".", "•");
+        return k.substring(0, 4) + "••••••••••••" + k.substring(k.length() - 3);
+    }
+
+    /** Tem internet agora (Wi-Fi do celular, chip etc.)? */
+    static boolean hasNetwork(Context c) {
+        try {
+            android.net.ConnectivityManager cm = c.getSystemService(android.net.ConnectivityManager.class);
+            android.net.Network n = cm.getActiveNetwork();
+            android.net.NetworkCapabilities nc = n != null ? cm.getNetworkCapabilities(n) : null;
+            return nc != null && nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     static boolean hasMic(Context c) {

@@ -149,16 +149,16 @@ public class MainActivity extends Activity {
         registerReceiver(timeReceiver, tf);
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
-        // Jarvis: toque = chamar; segurar = configurações.
+        // Aura: toque = chamar; segurar = configurações.
         View mic = findViewById(R.id.btn_jarvis);
         mic.setOnClickListener(v -> {
             if (VoskModel.isInstalled(this) || android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
-                startSafely(new Intent(this, JarvisActivity.class));
+                startSafely(new Intent(this, AuraActivity.class));
             } else {
-                startSafely(new Intent(this, JarvisSettingsActivity.class));
+                startSafely(new Intent(this, AuraSettingsActivity.class));
             }
         });
-        mic.setOnLongClickListener(v -> startSafely(new Intent(this, JarvisSettingsActivity.class)));
+        mic.setOnLongClickListener(v -> startSafely(new Intent(this, AuraSettingsActivity.class)));
 
         // Início rápido: a tela aparece primeiro; o resto sobe uns segundos depois.
         final Context app = getApplicationContext();
@@ -167,8 +167,8 @@ public class MainActivity extends Activity {
             UpdateJob.schedule(app);
             bg.execute(() -> {
                 MediaListener.ensureEnabled(app);
-                Jarvis.grantWithRoot(app);
-                handler.post(() -> Jarvis.startIfReady(app));
+                Aura.grantWithRoot(app);
+                handler.post(() -> Aura.startIfReady(app));
             });
         }, 4000);
         handler.postDelayed(this::askLocationOnce, 2500);
@@ -293,7 +293,7 @@ public class MainActivity extends Activity {
 
     /** Pontinho do orbe: azul = Gemini pronto; cinza = sem chave ou sem internet. */
     private void updateGeminiDot() {
-        boolean on = GeminiClient.isEnabled(this) && hasNetwork();
+        boolean on = Aura.hasOnline(this) && hasNetwork();
         ((android.graphics.drawable.GradientDrawable) geminiDot.getBackground().mutate())
                 .setColor(getColor(on ? R.color.accent : R.color.dot_off));
         findViewById(R.id.btn_jarvis).setContentDescription(getString(on ? R.string.gemini_dot_on : R.string.gemini_dot_off));
@@ -792,7 +792,7 @@ public class MainActivity extends Activity {
                     } else if (which == 2) {
                         allowButton.performClick();
                     } else if (which == 3) {
-                        startSafely(new Intent(this, JarvisSettingsActivity.class));
+                        startSafely(new Intent(this, AuraSettingsActivity.class));
                     } else if (which == 4) {
                         boolean on = !WifiKeeper.isEnabled(app);
                         WifiKeeper.setEnabled(app, on);

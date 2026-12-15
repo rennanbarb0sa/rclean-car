@@ -19,20 +19,22 @@ import org.vosk.android.RecognitionListener;
 import org.vosk.android.SpeechService;
 
 /**
- * Fica ouvindo a palavra "Jarvis" usando o Vosk, offline.
- * Quando ouve, abre o JarvisActivity (a esfera) e para de ouvir até ele fechar.
+ * Fica ouvindo a palavra "Aura" usando o Vosk, offline (nada sai da central até ela ser chamada).
+ * Quando ouve, abre o AuraActivity (a esfera) e para de ouvir até ele fechar.
  * Pausa sozinho durante ligações.
  */
-public class JarvisService extends Service implements RecognitionListener {
+public class AuraService extends Service implements RecognitionListener {
     private static final String CHANNEL = "jarvis";
     private static final int NOTIF_ID = 42;
 
-    /** Variações aceitas: o modelo em português nem sempre conhece "jarvis". */
-    private static final String[] WAKE = {"jarvis", "jarbas", "jarvi", "jarves", "jarbis", "javis"};
-    private static final String GRAMMAR =
-            "[\"jarvis\", \"jarbas\", \"jarvi\", \"jarves\", \"jarbis\", \"javis\", \"[unk]\"]";
+    /**
+     * Só a palavra "aura"; o resto vira [unk]. Com a lista curta o Vosk confunde menos
+     * com "agora", "hora" ou "aula" do que ouvindo a frase livre.
+     */
+    private static final String[] WAKE = {"aura"};
+    private static final String GRAMMAR = "[\"aura\", \"[unk]\"]";
 
-    private static JarvisService instance;
+    private static AuraService instance;
     private static volatile boolean paused;
     /** Um vídeo está tocando (modo econômico: não ouve para o vídeo não engasgar). */
     private static volatile boolean videoHold;
@@ -43,16 +45,16 @@ public class JarvisService extends Service implements RecognitionListener {
     private boolean listening;
     private long lastTrigger;
 
-    /** Pausa (true) ou retoma (false) a escuta. Chamado pelo JarvisActivity. */
+    /** Pausa (true) ou retoma (false) a escuta. Chamado pelo AuraActivity. */
     static void setPaused(boolean p) {
         paused = p;
-        JarvisService s = instance;
+        AuraService s = instance;
         if (s != null) s.handler.post(s::refresh);
     }
 
     static void setVideoPlaying(boolean playing) {
         videoHold = playing;
-        JarvisService s = instance;
+        AuraService s = instance;
         if (s != null) s.handler.post(s::refresh);
     }
 
@@ -93,11 +95,11 @@ public class JarvisService extends Service implements RecognitionListener {
 
     /** Liga ou desliga o microfone conforme o estado (pausado, em ligação, desativado). */
     private void refresh() {
-        boolean shouldListen = !paused && !inCall() && Jarvis.isEnabled(this) && Jarvis.hasMic(this)
-                && !(videoHold && Jarvis.isEco(this));
+        boolean shouldListen = !paused && !inCall() && Aura.isEnabled(this) && Aura.hasMic(this)
+                && !(videoHold && Aura.isEco(this));
         if (shouldListen && !listening) startListening();
         else if (!shouldListen && listening) stopListening();
-        if (!Jarvis.isEnabled(this)) stopSelf();
+        if (!Aura.isEnabled(this)) stopSelf();
     }
 
     private boolean inCall() {
@@ -156,8 +158,8 @@ public class JarvisService extends Service implements RecognitionListener {
         if (now - lastTrigger < 3000) return;
         lastTrigger = now;
         paused = true;
-        stopListening(); // libera o microfone para a tela do Jarvis
-        Intent it = new Intent(this, JarvisActivity.class)
+        stopListening(); // libera o microfone para a tela da Aura
+        Intent it = new Intent(this, AuraActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         try {
             startActivity(it);
@@ -166,7 +168,7 @@ public class JarvisService extends Service implements RecognitionListener {
         }
         // Se o Android bloqueou a abertura (falta "abrir por cima de outros apps"), volta a ouvir.
         handler.postDelayed(() -> {
-            if (!JarvisActivity.running) {
+            if (!AuraActivity.running) {
                 paused = false;
                 refresh();
             }
@@ -211,7 +213,7 @@ public class JarvisService extends Service implements RecognitionListener {
             nm.createNotificationChannel(ch);
         }
         PendingIntent open = PendingIntent.getActivity(this, 0,
-                new Intent(this, JarvisSettingsActivity.class), PendingIntent.FLAG_IMMUTABLE);
+                new Intent(this, AuraSettingsActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);

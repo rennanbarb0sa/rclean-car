@@ -3,7 +3,7 @@ name: Build
 # Confere se o projeto compila a cada envio para a main.
 on:
   push:
-    branches: [main]
+    branches: [main, aura]
   pull_request:
   workflow_dispatch:
 

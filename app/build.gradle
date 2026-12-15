@@ -64,7 +64,9 @@ android {
 }
 
 dependencies {
-    // Vosk: reconhecimento de voz offline (escuta do "Jarvis"). Apache 2.0.
+    // Vosk: reconhecimento de voz offline (escuta do "Aura"). Apache 2.0.
     implementation 'net.java.dev.jna:jna:5.13.0@aar'
     implementation group: 'com.alphacephei', name: 'vosk-android', version: '0.3.47', ext: 'aar'
+    // OkHttp: conexão em tempo real (WebSocket) com o Gemini Live. Apache 2.0.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }

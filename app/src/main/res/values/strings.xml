@@ -72,24 +72,24 @@
     <string name="reenable_done">%1$d apps reativados</string>
     <string name="reenable_none">Nenhum app foi desativado pelo RClean Car</string>
 
-    <!-- Jarvis -->
-    <string name="label_jarvis">Jarvis</string>
-    <string name="jarvis_channel">Jarvis</string>
-    <string name="jarvis_listening_title">Jarvis ativo</string>
-    <string name="jarvis_listening_text">Diga \"Jarvis\" para chamar</string>
-    <string name="jarvis_settings_title">Jarvis</string>
-    <string name="jarvis_enabled">Ficar ouvindo \"Jarvis\"</string>
-    <string name="jarvis_voice_section">Voz (offline)</string>
+    <!-- Aura -->
+    <string name="label_jarvis">Aura</string>
+    <string name="jarvis_channel">Aura</string>
+    <string name="jarvis_listening_title">Aura ativa</string>
+    <string name="jarvis_listening_text">Diga \"Aura\" para chamar</string>
+    <string name="jarvis_settings_title">Aura</string>
+    <string name="jarvis_enabled">Ficar ouvindo \"Aura\"</string>
+    <string name="jarvis_voice_section">Escuta do nome (offline)</string>
     <string name="jarvis_download">Baixar voz em português (~31 MB)</string>
     <string name="jarvis_downloading">Baixando… %1$d%%</string>
     <string name="jarvis_download_fail">Não consegui baixar: %1$s</string>
-    <string name="jarvis_model_ok">Voz instalada. O Jarvis está pronto.</string>
+    <string name="jarvis_model_ok">Escuta instalada. A Aura está pronta.</string>
     <string name="jarvis_model_missing">A voz ainda não foi baixada. Baixe uma vez, de preferência no Wi-Fi.</string>
-    <string name="jarvis_overlay_missing">Falta permitir \"abrir por cima de outros apps\" (botão abaixo), para o Jarvis aparecer quando você estiver em outro app.</string>
+    <string name="jarvis_overlay_missing">Falta permitir \"abrir por cima de outros apps\" (botão abaixo), para a Aura aparecer quando você estiver em outro app.</string>
     <string name="jarvis_need_model">Baixe a voz primeiro</string>
     <string name="jarvis_test">Testar agora</string>
     <string name="jarvis_contacts_section">Contatos favoritos</string>
-    <string name="jarvis_contacts_hint">Para \"Jarvis, ligar para mãe\". Toque para editar, segure para apagar. Os números ficam só nesta central.</string>
+    <string name="jarvis_contacts_hint">Para \"Aura, liga pra mãe\". Toque para editar, segure para apagar. Os números ficam só nesta central.</string>
     <string name="jarvis_no_contacts">Nenhum contato ainda.</string>
     <string name="jarvis_add_contact">Adicionar contato</string>
     <string name="jarvis_edit_contact">Editar contato</string>
@@ -100,7 +100,7 @@
     <string name="jarvis_remove">Apagar</string>
     <string name="jarvis_remove_contact">Apagar %1$s dos favoritos?</string>
     <string name="jarvis_examples_section">Exemplos</string>
-    <string name="jarvis_examples">• \"Jarvis\" … \"Quero ir pra casa\"\n• \"Jarvis\" … \"Me leva na Pizzaria Tal\"\n• \"Jarvis\" … \"Ligar para mãe\"\n• \"Jarvis\" … \"Tocar Bruno e Marrone\"\n• \"Jarvis\" … \"Próxima\", \"Pausa\", \"Aumenta o volume\"\n• \"Jarvis\" … \"Que horas são?\"</string>
+    <string name="jarvis_examples">• \"Aura, me leva pra casa\"\n• \"Aura, qual a pizzaria mais perto?\" (com internet)\n• \"Aura, liga pra mãe\"\n• \"Aura, toca Bruno e Marrone\"\n• \"Aura, próxima\", \"pausa\", \"aumenta o volume\"\n• \"Aura, vai chover hoje?\" (com internet)\nCom internet você conversa à vontade; sem internet ela só faz os comandos do carro.</string>
 
     <string name="jarvis_import">Importar voz do pendrive</string>
     <string name="jarvis_import_again">Trocar voz (importar do pendrive)</string>
@@ -111,20 +111,21 @@
     <string name="jarvis_import_fail">Não consegui instalar a voz: %1$s</string>
 
     <!-- Inteligência (Gemini) -->
-    <string name="ai_section">Inteligência (Gemini)</string>
-    <string name="ai_hint">Perguntas livres vão para a IA do Google (plano grátis). Comandos do carro continuam offline. A chave fica só nesta central. Não fale senhas nem assuntos sensíveis: no plano grátis o Google pode usar as conversas.</string>
-    <string name="ai_switch">Usar IA para perguntas livres</string>
+    <string name="ai_section">Conversa (Gemini Live)</string>
+    <string name="ai_hint">Com internet, a Aura conversa em tempo real com a voz Kore (a mesma do PC) e faz os comandos do carro. Sem internet ou sem chave, ela usa o modo offline. A chave fica só nesta central. Não fale senhas nem assuntos sensíveis: no plano grátis o Google pode usar as conversas.</string>
+    <string name="ai_switch">Conversar pelo Gemini Live</string>
     <string name="ai_no_key">Nenhuma chave configurada</string>
     <string name="ai_key_label">Chave: %1$s</string>
     <string name="ai_paste">Colar chave</string>
     <string name="ai_type">Digitar chave</string>
-    <string name="ai_test">Testar IA</string>
+    <string name="ai_test">Testar conexão</string>
     <string name="ai_remove">Apagar chave</string>
     <string name="ai_key_invalid">Isso não parece uma chave do Gemini (começa com AIza)</string>
     <string name="ai_key_saved">Chave salva</string>
-    <string name="ai_testing">Testando a IA…</string>
-    <string name="ai_test_ok">Funcionando: %1$s</string>
-    <string name="ai_status">Voz: %1$s\nReconhecimento: %2$s\nPerguntas à IA hoje: %3$d</string>
+    <string name="ai_testing">Conectando ao Gemini Live…</string>
+    <string name="ai_test_ok">Gemini Live funcionando. A Aura está pronta para conversar.</string>
+    <string name="ai_test_fail">Não conectou: %1$s</string>
+    <string name="ai_status">Voz offline: %1$s\nReconhecimento offline: %2$s\nVoz online: %3$s</string>
     <string name="voice_checking">verificando…</string>
     <string name="voice_br_ok">Português (Brasil) ✓</string>
     <string name="voice_br_missing">voz brasileira não instalada (toque no botão abaixo)</string>
@@ -166,8 +167,8 @@
     <string name="status_no_wifi">sem Wi-Fi</string>
     <string name="status_bt">BT</string>
     <string name="about_ram">RAM livre: %1$s GB</string>
-    <string name="gemini_dot_on">Jarvis com Gemini ligado</string>
-    <string name="gemini_dot_off">Jarvis sem Gemini (sem chave ou sem internet)</string>
+    <string name="gemini_dot_on">Aura com Gemini Live ligado</string>
+    <string name="gemini_dot_off">Aura no modo offline (sem chave ou sem internet)</string>
     <string name="jarvis_eco">Modo econômico</string>
     <string name="jarvis_eco_hint">Começa a ouvir 1 minuto depois de ligar a central e para de ouvir enquanto um vídeo toca. Deixa a central mais leve.</string>
     <string name="w_clear">Céu limpo</string>

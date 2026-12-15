@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
 
 /**
  * Entende o comando falado (em português, com regras simples, sem internet nem custo)
- * e devolve o que o Jarvis responde + a ação a executar.
+ * e devolve o que a Aura responde + a ação a executar. Usado no modo offline (sem internet);
+ * online, a Aura (Gemini Live) chama as mesmas ações pelas ferramentas.
  */
 final class CommandRouter {
 
@@ -57,8 +58,8 @@ final class CommandRouter {
 
     static Reply route(final Context c, String raw) {
         String s = raw == null ? "" : raw.toLowerCase(new Locale("pt", "BR")).trim();
-        s = s.replaceAll("^(jarvis|jarbas|por favor)[ ,]*", "").replaceAll("[.!?]+$", "").trim();
-        if (s.isEmpty()) return new Reply("Não ouvi nada, senhor.", null);
+        s = s.replaceAll("^(aura|ei aura|por favor)[ ,]*", "").replaceAll("[.!?]+$", "").trim();
+        if (s.isEmpty()) return new Reply("Não ouvi nada.", null);
 
         // controles de música
         if (s.matches(".*\\b(pausa|pausar|pause|para a m[uú]sica|parar a m[uú]sica|para de tocar|sil[eê]ncio)\\b.*")) {
@@ -81,51 +82,65 @@ final class CommandRouter {
         }
         if (s.matches(".*\\bque horas s[aã]o\\b.*|^horas$")) {
             String h = new SimpleDateFormat("H 'horas e' m 'minutos'", new Locale("pt", "BR")).format(new Date());
-            return new Reply("São " + h + ", senhor.", null);
+            return new Reply("São " + h + ".", null);
         }
 
         // navegação
         Matcher m = NAV.matcher(s);
         if (m.matches()) {
             final String dest = m.group(1).trim();
-            String n = Jarvis.normalize(dest);
-            if (n.equals("casa") || n.equals("minha casa") || n.equals("pra casa")) {
-                return new Reply("Traçando rota para casa, senhor.",
-                        () -> open(c, Uri.parse("waze://?favorite=home&navigate=yes")));
-            }
-            if (n.equals("trabalho") || n.equals("o trabalho") || n.equals("meu trabalho")) {
-                return new Reply("Traçando rota para o trabalho, senhor.",
-                        () -> open(c, Uri.parse("waze://?favorite=work&navigate=yes")));
-            }
-            return new Reply("Traçando rota para " + dest + ", senhor.",
-                    () -> open(c, Uri.parse("waze://?q=" + Uri.encode(dest) + "&navigate=yes")));
+            return new Reply("Traçando rota para " + destName(dest) + ".", navigateAction(c, dest));
         }
 
         // ligação
         m = CALL.matcher(s);
         if (m.matches()) {
             String who = m.group(1).trim();
-            final Jarvis.Contact ct = Jarvis.findContact(c, who);
+            final Aura.Contact ct = Aura.findContact(c, who);
             if (ct == null) {
-                return new Reply("Não encontrei " + who + " nos seus contatos favoritos, senhor.", null);
+                return new Reply("Não encontrei " + who + " nos seus contatos favoritos.", null);
             }
-            return new Reply("Ligando para " + ct.name + ", senhor.", () -> call(c, ct.number));
+            return new Reply("Ligando para " + ct.name + ".", () -> call(c, ct.number));
         }
 
         // música
         m = PLAY.matcher(s);
         if (m.matches()) {
             final String q = m.group(1).trim();
-            return new Reply("Tocando " + q + ", senhor.", () -> playSearch(c, q));
+            return new Reply("Tocando " + q + ".", () -> playSearch(c, q));
         }
 
         // Não é comando do carro: pergunta livre (vai para a IA, se configurada).
-        return new Reply("Desculpe, senhor, não entendi. Pode repetir?", null, true, raw.trim());
+        return new Reply("Desculpe, não entendi. Pode repetir?", null, true, raw.trim());
     }
 
-    // ---------- ações ----------
+    // ---------- ações (também usadas pelas ferramentas da Aura) ----------
 
-    private static void open(Context c, Uri uri) {
+    private static boolean isHome(String n) {
+        return n.equals("casa") || n.equals("minha casa") || n.equals("pra casa");
+    }
+
+    private static boolean isWork(String n) {
+        return n.equals("trabalho") || n.equals("o trabalho") || n.equals("meu trabalho");
+    }
+
+    /** "casa", "o trabalho" ou o próprio destino, para a resposta falada. */
+    static String destName(String dest) {
+        String n = Aura.normalize(dest);
+        if (isHome(n)) return "casa";
+        if (isWork(n)) return "o trabalho";
+        return dest;
+    }
+
+    /** Abre o Waze com rota: casa e trabalho usam os favoritos do Waze; o resto, a busca. */
+    static Runnable navigateAction(final Context c, final String dest) {
+        String n = Aura.normalize(dest);
+        if (isHome(n)) return () -> open(c, Uri.parse("waze://?favorite=home&navigate=yes"));
+        if (isWork(n)) return () -> open(c, Uri.parse("waze://?favorite=work&navigate=yes"));
+        return () -> open(c, Uri.parse("waze://?q=" + Uri.encode(dest) + "&navigate=yes"));
+    }
+
+    static void open(Context c, Uri uri) {
         Intent it = new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             c.startActivity(it);
@@ -139,7 +154,7 @@ final class CommandRouter {
         }
     }
 
-    private static void call(Context c, String number) {
+    static void call(Context c, String number) {
         String clean = number.replaceAll("[^0-9+]", "");
         Uri tel = Uri.parse("tel:" + clean);
         boolean canCall = c.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED;
@@ -154,7 +169,7 @@ final class CommandRouter {
         }
     }
 
-    private static void playSearch(Context c, String query) {
+    static void playSearch(Context c, String query) {
         Intent it = new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
                 .putExtra(SearchManager.QUERY, query)
                 .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
@@ -171,7 +186,7 @@ final class CommandRouter {
         }
     }
 
-    private static void transport(Context c, int keyCode) {
+    static void transport(Context c, int keyCode) {
         try {
             MediaSessionManager msm = c.getSystemService(MediaSessionManager.class);
             List<MediaController> list = msm.getActiveSessions(new ComponentName(c, MediaListener.class));
@@ -191,7 +206,7 @@ final class CommandRouter {
         am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
     }
 
-    private static void volume(Context c, int direction) {
+    static void volume(Context c, int direction) {
         AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
         for (int i = 0; i < 3; i++) {
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, i == 2 ? AudioManager.FLAG_SHOW_UI : 0);

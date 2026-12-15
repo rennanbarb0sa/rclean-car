@@ -22,8 +22,8 @@ import android.widget.Toast;
 
 import java.util.List;
 
-/** Configurações do Jarvis: ligar/desligar, baixar a voz, testar e contatos favoritos. */
-public class JarvisSettingsActivity extends Activity {
+/** Configurações da Aura: ligar/desligar, baixar a voz, testar e contatos favoritos. */
+public class AuraSettingsActivity extends Activity {
     private static final int REQ_MIC = 11;
 
     private float d;
@@ -56,12 +56,12 @@ public class JarvisSettingsActivity extends Activity {
         enabledSwitch.setText(R.string.jarvis_enabled);
         enabledSwitch.setTextColor(getColor(R.color.text));
         enabledSwitch.setTextSize(18);
-        enabledSwitch.setChecked(Jarvis.isEnabled(this));
+        enabledSwitch.setChecked(Aura.isEnabled(this));
         enabledSwitch.setPadding(0, dp(16), 0, dp(8));
         enabledSwitch.setOnCheckedChangeListener((b, on) -> {
-            Jarvis.setEnabled(this, on);
-            if (on) Jarvis.startIfReady(this);
-            else Jarvis.stop(this);
+            Aura.setEnabled(this, on);
+            if (on) Aura.startIfReady(this);
+            else Aura.stop(this);
         });
         col.addView(enabledSwitch);
 
@@ -69,9 +69,9 @@ public class JarvisSettingsActivity extends Activity {
         ecoSwitch.setText(R.string.jarvis_eco);
         ecoSwitch.setTextColor(getColor(R.color.text));
         ecoSwitch.setTextSize(17);
-        ecoSwitch.setChecked(Jarvis.isEco(this));
+        ecoSwitch.setChecked(Aura.isEco(this));
         ecoSwitch.setPadding(0, dp(8), 0, dp(4));
-        ecoSwitch.setOnCheckedChangeListener((b, on) -> Jarvis.setEco(this, on));
+        ecoSwitch.setOnCheckedChangeListener((b, on) -> Aura.setEco(this, on));
         col.addView(ecoSwitch);
         col.addView(body(getString(R.string.jarvis_eco_hint)));
 
@@ -93,7 +93,7 @@ public class JarvisSettingsActivity extends Activity {
                 Toast.makeText(this, R.string.jarvis_need_model, Toast.LENGTH_LONG).show();
                 return;
             }
-            startActivity(new Intent(this, JarvisActivity.class));
+            startActivity(new Intent(this, AuraActivity.class));
         }));
 
         // ---------- Inteligência (Gemini) ----------
@@ -104,8 +104,8 @@ public class JarvisSettingsActivity extends Activity {
         aiSwitch.setTextColor(getColor(R.color.text));
         aiSwitch.setTextSize(17);
         aiSwitch.setPadding(0, dp(10), 0, dp(4));
-        aiSwitch.setChecked(GeminiClient.isSwitchOn(this));
-        aiSwitch.setOnCheckedChangeListener((b, on) -> GeminiClient.setSwitch(this, on));
+        aiSwitch.setChecked(Aura.isOnlineOn(this));
+        aiSwitch.setOnCheckedChangeListener((b, on) -> Aura.setOnline(this, on));
         col.addView(aiSwitch);
         aiKeyView = body("");
         aiKeyView.setTextSize(16);
@@ -116,8 +116,7 @@ public class JarvisSettingsActivity extends Activity {
         col.addView(button(getString(R.string.ai_type), v -> typeKey()));
         col.addView(button(getString(R.string.ai_test), v -> testAi()));
         col.addView(button(getString(R.string.ai_remove), v -> {
-            GeminiClient.setKey(this, "");
-            GeminiClient.forget();
+            Aura.setKey(this, "");
             refresh();
         }));
         aiStatus = body("");
@@ -156,9 +155,9 @@ public class JarvisSettingsActivity extends Activity {
 
         final Context app = getApplicationContext();
         new Thread(() -> {
-            Jarvis.grantWithRoot(app);
+            Aura.grantWithRoot(app);
             runOnUiThread(() -> {
-                if (!Jarvis.hasMic(this)) {
+                if (!Aura.hasMic(this)) {
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CALL_PHONE}, REQ_MIC);
                 }
                 refresh();
@@ -175,7 +174,7 @@ public class JarvisSettingsActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         refresh();
-        Jarvis.startIfReady(this);
+        Aura.startIfReady(this);
         if (requestCode == REQ_STORAGE && results.length > 0
                 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             importModel();
@@ -189,7 +188,7 @@ public class JarvisSettingsActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_STORAGE);
             return;
         }
-        Jarvis.stop(this); // libera o modelo antigo antes de trocar
+        Aura.stop(this); // libera o modelo antigo antes de trocar
         importButton.setEnabled(false);
         importButton.setText(R.string.jarvis_import_searching);
         final Context app = getApplicationContext();
@@ -227,7 +226,7 @@ public class JarvisSettingsActivity extends Activity {
         if (requestCode != REQ_PICK || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
         final Context app = getApplicationContext();
-        Jarvis.stop(this);
+        Aura.stop(this);
         importButton.setEnabled(false);
         importButton.setText(R.string.jarvis_import_installing);
         new Thread(() -> {
@@ -248,8 +247,8 @@ public class JarvisSettingsActivity extends Activity {
             refresh();
             if (error == null) {
                 Toast.makeText(app, R.string.jarvis_model_ok, Toast.LENGTH_LONG).show();
-                Jarvis.stop(app);
-                Jarvis.startIfReady(app);
+                Aura.stop(app);
+                Aura.startIfReady(app);
             } else {
                 Toast.makeText(app, getString(R.string.jarvis_import_fail, String.valueOf(error.getMessage())),
                         Toast.LENGTH_LONG).show();
@@ -262,7 +261,7 @@ public class JarvisSettingsActivity extends Activity {
         modelStatus.setText(installed ? R.string.jarvis_model_ok : R.string.jarvis_model_missing);
         downloadButton.setVisibility(installed ? View.GONE : View.VISIBLE);
         importButton.setText(installed ? R.string.jarvis_import_again : R.string.jarvis_import);
-        boolean overlay = Jarvis.canDrawOverApps(this);
+        boolean overlay = Aura.canDrawOverApps(this);
         if (!overlay) modelStatus.append("\n" + getString(R.string.jarvis_overlay_missing));
         overlayButton.setVisibility(overlay ? View.GONE : View.VISIBLE);
         renderContacts();
@@ -277,13 +276,13 @@ public class JarvisSettingsActivity extends Activity {
 
     private void refreshAi() {
         if (aiKeyView == null) return;
-        String k = GeminiClient.key(this);
-        aiKeyView.setText(k.isEmpty() ? getString(R.string.ai_no_key) : getString(R.string.ai_key_label, GeminiClient.masked(k)));
+        String k = Aura.key(this);
+        aiKeyView.setText(k.isEmpty() ? getString(R.string.ai_no_key) : getString(R.string.ai_key_label, Aura.masked(k)));
         String voice = brVoiceOk == null ? getString(R.string.voice_checking)
                 : brVoiceOk ? getString(R.string.voice_br_ok) : getString(R.string.voice_br_missing);
         String rec = android.speech.SpeechRecognizer.isRecognitionAvailable(this)
                 ? getString(R.string.rec_google) : getString(R.string.rec_vosk);
-        aiStatus.setText(getString(R.string.ai_status, voice, rec, GeminiClient.usedToday(this)));
+        aiStatus.setText(getString(R.string.ai_status, voice, rec, Aura.voice(this)));
         voiceInstallButton.setVisibility(Boolean.FALSE.equals(brVoiceOk) ? View.VISIBLE : View.GONE);
     }
 
@@ -318,37 +317,48 @@ public class JarvisSettingsActivity extends Activity {
             Toast.makeText(this, R.string.ai_key_invalid, Toast.LENGTH_LONG).show();
             return;
         }
-        GeminiClient.setKey(this, k);
-        GeminiClient.forget();
+        Aura.setKey(this, k);
         Toast.makeText(this, R.string.ai_key_saved, Toast.LENGTH_SHORT).show();
         refresh();
     }
 
+    /** Testa a chave abrindo uma conversa no Gemini Live e fechando logo que ela fica pronta. */
     private void testAi() {
-        if (GeminiClient.key(this).isEmpty()) {
+        if (Aura.key(this).isEmpty()) {
             Toast.makeText(this, R.string.ai_no_key, Toast.LENGTH_LONG).show();
             return;
         }
         Toast.makeText(this, R.string.ai_testing, Toast.LENGTH_SHORT).show();
         final Context app = getApplicationContext();
-        new Thread(() -> {
-            String msg;
-            try {
-                msg = getString(R.string.ai_test_ok, GeminiClient.ask(app, "Diga olá ao Rennan em uma frase curta."));
-            } catch (GeminiClient.AiException e) {
-                msg = e.getMessage();
+        final AuraLive[] holder = new AuraLive[1];
+        holder[0] = new AuraLive(new AuraLive.Listener() {
+            @Override public void onReady() {
+                Toast.makeText(app, R.string.ai_test_ok, Toast.LENGTH_LONG).show();
+                holder[0].close();
             }
-            GeminiClient.forget();
-            final String m = msg;
-            runOnUiThread(() -> {
-                Toast.makeText(app, m, Toast.LENGTH_LONG).show();
-                refreshAi();
-            });
-        }).start();
+            @Override public void onAudio(byte[] pcm) { }
+            @Override public void onInterrupted() { }
+            @Override public void onUserText(String text) { }
+            @Override public void onModelText(String text) { }
+            @Override public void onTurnComplete() { }
+            @Override public void onToolCall(String id, String name, org.json.JSONObject args) { }
+            @Override public void onClosed(String reason, boolean beforeReady) {
+                if (beforeReady) Toast.makeText(app, getString(R.string.ai_test_fail, reason), Toast.LENGTH_LONG).show();
+            }
+        });
+        try {
+            org.json.JSONObject setup = new org.json.JSONObject()
+                    .put("model", "models/" + Aura.model(app))
+                    .put("generationConfig", new org.json.JSONObject()
+                            .put("responseModalities", new org.json.JSONArray().put("AUDIO")));
+            holder[0].connect(Aura.key(app), setup);
+        } catch (Exception e) {
+            Toast.makeText(app, getString(R.string.ai_test_fail, e.getMessage()), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void downloadModel() {
-        Jarvis.stop(this);
+        Aura.stop(this);
         downloadButton.setEnabled(false);
         final Context app = getApplicationContext();
         new Thread(() -> {
@@ -360,7 +370,7 @@ public class JarvisSettingsActivity extends Activity {
                     downloadButton.setText(R.string.jarvis_download);
                     downloadButton.setEnabled(true);
                     refresh();
-                    Jarvis.startIfReady(app);
+                    Aura.startIfReady(app);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
@@ -377,14 +387,14 @@ public class JarvisSettingsActivity extends Activity {
 
     private void renderContacts() {
         contactsBox.removeAllViews();
-        List<Jarvis.Contact> list = Jarvis.contacts(this);
+        List<Aura.Contact> list = Aura.contacts(this);
         if (list.isEmpty()) {
             contactsBox.addView(body(getString(R.string.jarvis_no_contacts)));
             return;
         }
         for (int i = 0; i < list.size(); i++) {
             final int idx = i;
-            Jarvis.Contact ct = list.get(i);
+            Aura.Contact ct = list.get(i);
             TextView row = body("• " + ct.name + "  —  " + ct.number);
             row.setTextSize(18);
             row.setPadding(0, dp(8), 0, dp(8));
@@ -393,9 +403,9 @@ public class JarvisSettingsActivity extends Activity {
                 new AlertDialog.Builder(this)
                         .setMessage(getString(R.string.jarvis_remove_contact, ct.name))
                         .setPositiveButton(R.string.jarvis_remove, (dd, w) -> {
-                            List<Jarvis.Contact> l = Jarvis.contacts(this);
+                            List<Aura.Contact> l = Aura.contacts(this);
                             if (idx < l.size()) l.remove(idx);
-                            Jarvis.saveContacts(this, l);
+                            Aura.saveContacts(this, l);
                             renderContacts();
                         })
                         .setNegativeButton(R.string.close, null)
@@ -407,7 +417,7 @@ public class JarvisSettingsActivity extends Activity {
     }
 
     private void editContact(final int index) {
-        final List<Jarvis.Contact> list = Jarvis.contacts(this);
+        final List<Aura.Contact> list = Aura.contacts(this);
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), 0);
@@ -433,10 +443,10 @@ public class JarvisSettingsActivity extends Activity {
                         Toast.makeText(this, R.string.jarvis_contact_invalid, Toast.LENGTH_LONG).show();
                         return;
                     }
-                    Jarvis.Contact ct = new Jarvis.Contact(n, num);
+                    Aura.Contact ct = new Aura.Contact(n, num);
                     if (index >= 0 && index < list.size()) list.set(index, ct);
                     else list.add(ct);
-                    Jarvis.saveContacts(this, list);
+                    Aura.saveContacts(this, list);
                     renderContacts();
                 })
                 .setNegativeButton(R.string.close, null)

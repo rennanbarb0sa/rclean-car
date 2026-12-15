@@ -45,14 +45,14 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
-        <!-- Jarvis: toque = chamar, segurar = ajustes. Pontinho = estado do Gemini. -->
+        <!-- Aura: toque = chamar, segurar = ajustes. Pontinho = estado do Gemini Live. -->
         <FrameLayout
             android:id="@+id/btn_jarvis"
             android:layout_width="46dp"
             android:layout_height="46dp"
             android:layout_marginTop="10dp"
             android:clickable="true"
-            android:contentDescription="Jarvis"
+            android:contentDescription="Aura"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackgroundBorderless">
 
