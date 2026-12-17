@@ -48,10 +48,10 @@ public class MainActivity extends Activity {
     /** Usado pelo Updater para não reinstalar com a tela inicial aberta. */
     static volatile boolean inForeground;
 
-    /** Barra lateral (v0.7): Waze, Música, Telefone, Mensagens, Vídeos + todos os apps. */
+    /** Barra lateral (v0.8): Waze, Música, Android Auto, Rádio, Vídeos + todos os apps. */
     private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4, R.id.side5};
-    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.PHONE,
-            Shortcuts.MESSAGES, Shortcuts.VIDEOS};
+    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.AUTO,
+            Shortcuts.RADIO, Shortcuts.VIDEOS};
     private static final Locale PT_BR = new Locale("pt", "BR");
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -61,8 +61,6 @@ public class MainActivity extends Activity {
 
     private TextView clock, statusLine;
     private TextView weatherCity, weatherTemp, weatherDesc, speedValue, speedUnit;
-    private OrbView orb;
-    private View geminiDot;
     private android.location.LocationManager gps;
     private long lastFix;
     private TextView musicSource, musicTitle, musicArtist, musicPos, musicDur, allowButton;
@@ -82,7 +80,6 @@ public class MainActivity extends Activity {
             if (SystemClock.elapsedRealtime() - lastFix > 6000) showSpeed(-1);
             if (tick++ % 5 == 0) {
                 updateStatus();
-                updateGeminiDot();
                 maybeRefreshWeather();
             }
             handler.postDelayed(this, 1000);
@@ -120,8 +117,6 @@ public class MainActivity extends Activity {
         weatherDesc = findViewById(R.id.weather_desc);
         speedValue = findViewById(R.id.speed_value);
         speedUnit = findViewById(R.id.speed_unit);
-        orb = findViewById(R.id.jarvis_mini);
-        geminiDot = findViewById(R.id.gemini_dot);
         musicSource = findViewById(R.id.music_source);
         musicTitle = findViewById(R.id.music_title);
         musicArtist = findViewById(R.id.music_artist);
@@ -151,17 +146,6 @@ public class MainActivity extends Activity {
         registerReceiver(timeReceiver, tf);
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
-        // Aura: toque = chamar; segurar = configurações.
-        View mic = findViewById(R.id.btn_jarvis);
-        mic.setOnClickListener(v -> {
-            if (VoskModel.isInstalled(this) || android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
-                startSafely(new Intent(this, AuraActivity.class));
-            } else {
-                startSafely(new Intent(this, AuraSettingsActivity.class));
-            }
-        });
-        mic.setOnLongClickListener(v -> startSafely(new Intent(this, AuraSettingsActivity.class)));
-
         // Início rápido: a tela aparece primeiro; o resto sobe uns segundos depois.
         final Context app = getApplicationContext();
         handler.postDelayed(() -> WifiKeeper.start(app), 1500);
@@ -169,8 +153,7 @@ public class MainActivity extends Activity {
             UpdateJob.schedule(app);
             bg.execute(() -> {
                 MediaListener.ensureEnabled(app);
-                Aura.grantWithRoot(app);
-                handler.post(() -> Aura.startIfReady(app));
+                removeOldVoiceModel(app);
             });
         }, 4000);
         handler.postDelayed(this::askLocationOnce, 2500);
@@ -183,7 +166,6 @@ public class MainActivity extends Activity {
         inForeground = true;
         updateClock();
         refreshTiles();
-        orb.setAnimating(true);
         map.refreshLocation();
         startGps();
         lastMediaKey = "";
@@ -227,7 +209,6 @@ public class MainActivity extends Activity {
         super.onPause();
         inForeground = false;
         handler.removeCallbacks(ticker);
-        orb.setAnimating(false);
         stopGps();
     }
 
@@ -293,12 +274,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Pontinho do orbe: azul = Gemini pronto; cinza = sem chave ou sem internet. */
-    private void updateGeminiDot() {
-        boolean on = Aura.hasOnline(this) && hasNetwork();
-        ((android.graphics.drawable.GradientDrawable) geminiDot.getBackground().mutate())
-                .setColor(getColor(on ? R.color.accent : R.color.dot_off));
-        findViewById(R.id.btn_jarvis).setContentDescription(getString(on ? R.string.gemini_dot_on : R.string.gemini_dot_off));
+    /** A Aura saiu da central (v0.8): apaga o modelo de voz antigo (~31 MB). */
+    private static void removeOldVoiceModel(Context c) {
+        java.io.File dir = new java.io.File(c.getFilesDir(), "vosk-pt");
+        if (dir.exists()) deleteTree(dir);
+    }
+
+    private static void deleteTree(java.io.File f) {
+        java.io.File[] kids = f.listFiles();
+        if (kids != null) for (java.io.File k : kids) deleteTree(k);
+        f.delete();
     }
 
     // ---------- clima e velocidade ----------
@@ -792,7 +777,6 @@ public class MainActivity extends Activity {
                 getString(R.string.debloat_title),
                 getString(R.string.reenable),
                 getString(R.string.allow_music),
-                getString(R.string.label_jarvis),
                 getString(WifiKeeper.isEnabled(app) ? R.string.wifi_keep_on : R.string.wifi_keep_off),
                 getString(BluetoothAutoPlay.isEnabled(app) ? R.string.bt_autoplay_on : R.string.bt_autoplay_off),
                 getString(BluetoothAutoPlay.isAutoOpen(app) ? R.string.aa_open_on : R.string.aa_open_off),
@@ -813,16 +797,14 @@ public class MainActivity extends Activity {
                     } else if (which == 2) {
                         allowButton.performClick();
                     } else if (which == 3) {
-                        startSafely(new Intent(this, AuraSettingsActivity.class));
-                    } else if (which == 4) {
                         boolean on = !WifiKeeper.isEnabled(app);
                         WifiKeeper.setEnabled(app, on);
                         Toast.makeText(app, on ? R.string.wifi_keep_on : R.string.wifi_keep_off, Toast.LENGTH_SHORT).show();
-                    } else if (which == 5) {
+                    } else if (which == 4) {
                         boolean on = !BluetoothAutoPlay.isEnabled(app);
                         BluetoothAutoPlay.setEnabled(app, on);
                         Toast.makeText(app, on ? R.string.bt_autoplay_on : R.string.bt_autoplay_off, Toast.LENGTH_SHORT).show();
-                    } else if (which == 6) {
+                    } else if (which == 5) {
                         boolean on = !BluetoothAutoPlay.isAutoOpen(app);
                         BluetoothAutoPlay.setAutoOpen(app, on);
                         Toast.makeText(app, on ? R.string.aa_open_on_hint : R.string.aa_open_off, Toast.LENGTH_LONG).show();

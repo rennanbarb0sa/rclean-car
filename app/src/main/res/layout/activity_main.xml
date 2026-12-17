@@ -45,31 +45,6 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
-        <!-- Aura: toque = chamar, segurar = ajustes. Pontinho = estado do Gemini Live. -->
-        <FrameLayout
-            android:id="@+id/btn_jarvis"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_marginTop="10dp"
-            android:clickable="true"
-            android:contentDescription="Aura"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackgroundBorderless">
-
-            <com.rennan.rcleancar.OrbView
-                android:id="@+id/jarvis_mini"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:importantForAccessibility="no" />
-
-            <View
-                android:id="@+id/gemini_dot"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_gravity="bottom|end"
-                android:background="@drawable/bg_dot"
-                android:importantForAccessibility="no" />
-        </FrameLayout>
 
         <!-- Atalhos (segurar para trocar o app) -->
         <LinearLayout

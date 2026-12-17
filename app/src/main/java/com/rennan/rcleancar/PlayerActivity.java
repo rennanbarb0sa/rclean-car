@@ -139,13 +139,11 @@ public class PlayerActivity extends Activity {
     protected void onResume() {
         super.onResume();
         hideSystemBars();
-        AuraService.setVideoPlaying(true);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        AuraService.setVideoPlaying(false);
         if (video != null) {
             resumePosition = video.getCurrentPosition();
             video.pause();
