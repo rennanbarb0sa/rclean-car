@@ -75,6 +75,24 @@ final class Ajustes {
         p(c).edit().putBoolean("sempre", on).apply();
     }
 
+    /** Sensibilidade do "Aura": 0 baixa, 1 média (padrão), 2 alta. */
+    static int sensitivity(Context c) {
+        return p(c).getInt("sensibilidade", 1);
+    }
+
+    static void setSensitivity(Context c, int s) {
+        p(c).edit().putInt("sensibilidade", s).apply();
+    }
+
+    /** Confiança mínima do Vosk para aceitar o "Aura", conforme a sensibilidade. */
+    static double minConfidence(Context c) {
+        switch (sensitivity(c)) {
+            case 0: return 0.75;
+            case 2: return 0.45;
+            default: return 0.60;
+        }
+    }
+
     // ---------- texto ----------
 
     static String normalize(String s) {

@@ -44,7 +44,8 @@ public class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LinearLayout col;
-    private TextView status, keyView, carsView, modelView;
+    private TextView status, keyView, carsView, modelView, heardView;
+    private final List<TextView> sensButtons = new ArrayList<>();
     private Switch enable;
     private final List<TextView> checks = new ArrayList<>();
     private boolean downloading;
@@ -112,6 +113,28 @@ public class MainActivity extends Activity {
         });
         col.addView(always);
 
+        // ---- sensibilidade ----
+        section("Sensibilidade do \"Aura\"");
+        col.addView(body("Se ela não te ouvir, aumente. Se abrir sozinha, diminua."));
+        LinearLayout sens = new LinearLayout(this);
+        String[] labels = {"Baixa", "Média", "Alta"};
+        for (int i = 0; i < 3; i++) {
+            final int level = i;
+            TextView b = button(labels[i], v -> {
+                Ajustes.setSensitivity(this, level);
+                refresh();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+            lp.topMargin = dp(8);
+            if (i > 0) lp.leftMargin = dp(8);
+            sens.addView(b, lp);
+            sensButtons.add(b);
+        }
+        col.addView(sens);
+        heardView = body("");
+        heardView.setPadding(0, dp(8), 0, 0);
+        col.addView(heardView);
+
         // ---- escuta ----
         section("Escuta do nome (offline)");
         modelView = body("");
@@ -155,6 +178,17 @@ public class MainActivity extends Activity {
                 : "Carro: " + carNames(cars));
         modelView.setText(VoskModel.isInstalled(this) ? "Instalada ✓" : downloading ? "Baixando…" : "Ainda não baixada");
         status.setText(AuraService.running ? AuraService.status : "Desligada");
+        int sl = Ajustes.sensitivity(this);
+        for (int i = 0; i < sensButtons.size(); i++) {
+            TextView b = sensButtons.get(i);
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(24));
+            g.setColor(i == sl ? GOLD : 0x33F5B841);
+            b.setBackground(g);
+            b.setTextColor(i == sl ? 0xFF140C03 : CREAM);
+        }
+        String heard = AuraService.lastHeard;
+        heardView.setText(heard.isEmpty() ? "Última vez que ouvi \"Aura\": ainda nada" : "Última vez que ouvi: " + heard);
         enable.setOnCheckedChangeListener(null);
         enable.setChecked(Ajustes.enabled(this) && AuraService.running);
         enable.setOnCheckedChangeListener((b, on) -> setEnabled(on));

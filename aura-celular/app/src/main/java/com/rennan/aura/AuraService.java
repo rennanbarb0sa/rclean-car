@@ -45,11 +45,12 @@ public class AuraService extends Service implements RecognitionListener {
     private static final String CHANNEL = "aura";
     private static final int NOTIF_ID = 7;
 
-    private static final String GRAMMAR = "[\"aura\", \"[unk]\"]";
-    private static final double MIN_CONF = 0.85;
+    private static final String GRAMMAR = "[\"aura\", \"ei aura\", \"oi aura\", \"[unk]\"]";
 
     static volatile boolean running;
     static volatile String status = "";
+    /** Última vez que ouviu algo parecido com "Aura" (mostrado no app para ajustar). */
+    static volatile String lastHeard = "";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Set<String> connectedCars = new HashSet<>();
@@ -236,17 +237,34 @@ public class AuraService extends Service implements RecognitionListener {
         handler.post(this::refresh);
     }
 
-    /** Só aceita "aura" no começo da fala e com confiança alta (sem disparar com barulho). */
+    /**
+     * Aceita "aura" como 1ª ou 2ª palavra ("Aura…", "Ei, Aura…") com a confiança mínima
+     * da sensibilidade escolhida no app (sem disparar com barulho).
+     */
     private void check(String json) {
         try {
             JSONObject o = new JSONObject(json);
             String text = o.optString("text", "").trim();
-            if (text.isEmpty() || !text.split("\\s+")[0].equals("aura")) return;
+            if (text.isEmpty()) return;
+            String[] words = text.split("\\s+");
+            int pos = words[0].equals("aura") ? 0 : words.length > 1 && words[1].equals("aura") ? 1 : -1;
+            if (pos < 0) return;
+            double conf = 1;
             JSONArray res = o.optJSONArray("result");
-            if (res != null && res.length() > 0) {
-                JSONObject w = res.getJSONObject(0);
-                if (!"aura".equals(w.optString("word")) || w.optDouble("conf", 0) < MIN_CONF) return;
+            if (res != null) {
+                for (int i = 0; i < res.length() && i <= pos + 1; i++) {
+                    JSONObject w = res.getJSONObject(i);
+                    if ("aura".equals(w.optString("word"))) {
+                        conf = w.optDouble("conf", 0);
+                        break;
+                    }
+                }
             }
+            double min = Ajustes.minConfidence(this);
+            String hora = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+            lastHeard = String.format(java.util.Locale.ROOT, "%s · \"%s\" · %d%% %s", hora, text,
+                    Math.round(conf * 100), conf >= min ? "✓ aceito" : "✗ abaixo do mínimo de " + Math.round(min * 100) + "%");
+            if (conf < min) return;
             long now = System.currentTimeMillis();
             if (now - lastTrigger < 3000) return;
             lastTrigger = now;
