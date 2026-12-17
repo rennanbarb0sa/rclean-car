@@ -12,6 +12,9 @@ on:
         description: 'Versão (ex.: 0.1.0)'
         required: false
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -51,3 +54,13 @@ jobs:
           name: aura-celular
           path: aura-celular/aura-*.apk
           retention-days: 30
+
+      # Guarda o APK num ramo à parte (aura-celular-apk), fácil de baixar.
+      - name: Guardar APK no ramo aura-celular-apk
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk" && cp aura-*.apk "$RUNNER_TEMP/apk/"
+          cd "$RUNNER_TEMP/apk"
+          git init -q && git checkout -q -b aura-celular-apk
+          git -c user.name=github-actions -c user.email=actions@github.com add .
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "APK da Aura ($GITHUB_SHA)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" aura-celular-apk
