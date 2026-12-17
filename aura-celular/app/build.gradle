@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vName = (project.findProperty('versionName') ?: '0.1.0').toString().replaceFirst(/^v/, '')
+def parts = vName.tokenize('.').collect { it.replaceAll(/\D.*$/, '') }.collect { it ? it.toInteger() : 0 }
+while (parts.size() < 3) { parts << 0 }
+def vCode = parts[0] * 10000 + parts[1] * 100 + parts[2]
+
+android {
+    namespace 'com.rennan.aura'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.rennan.aura'
+        minSdk 29
+        targetSdk 34
+        versionCode vCode
+        versionName vName
+
+        // Celular 64 bits (Galaxy S24 Ultra)
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+
+    // Assinado com a mesma chave do RClean Car (secrets do GitHub), para as
+    // atualizações instalarem por cima sem perder os ajustes.
+    signingConfigs {
+        release {
+            def ks = System.getenv('RC_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('RC_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('RC_KEY_ALIAS')
+                keyPassword System.getenv('RC_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('RC_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Vosk: escuta do nome "Aura", offline. Apache 2.0.
+    implementation 'net.java.dev.jna:jna:5.13.0@aar'
+    implementation group: 'com.alphacephei', name: 'vosk-android', version: '0.3.47', ext: 'aar'
+    // OkHttp: conexão em tempo real com o Gemini Live. Apache 2.0.
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+}
