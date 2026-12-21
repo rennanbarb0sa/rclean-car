@@ -3,7 +3,6 @@ package com.rennan.rcleancar;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
-import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -17,14 +16,10 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.KeyEvent;
@@ -32,7 +27,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -48,10 +42,10 @@ public class MainActivity extends Activity {
     /** Usado pelo Updater para não reinstalar com a tela inicial aberta. */
     static volatile boolean inForeground;
 
-    /** Barra lateral (v0.7): Waze, Música, Telefone, Mensagens, Vídeos + todos os apps. */
-    private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4, R.id.side5};
-    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.PHONE,
-            Shortcuts.MESSAGES, Shortcuts.VIDEOS};
+    /** Barra lateral (v0.8): Waze, Música, Android Auto, Vídeos + todos os apps. */
+    private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4};
+    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.AUTO, Shortcuts.VIDEOS};
+    private static final int[] DEST_IDS = {R.id.dest0, R.id.dest1, R.id.dest2};
     private static final Locale PT_BR = new Locale("pt", "BR");
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -59,33 +53,22 @@ public class MainActivity extends Activity {
     private Shortcuts shortcuts;
     private SharedPreferences mediaPrefs;
 
-    private TextView clock, statusLine;
-    private TextView weatherCity, weatherTemp, weatherDesc, speedValue, speedUnit;
-    private OrbView orb;
-    private View geminiDot;
+    private TextView clock, reminderView;
     private android.location.LocationManager gps;
-    private long lastFix;
-    private TextView musicSource, musicTitle, musicArtist, musicPos, musicDur, allowButton;
+    private TextView musicTitle, musicArtist, allowButton;
     private ImageView musicIcon;
     private MapTileView map;
     private ImageButton playButton;
-    private ProgressBar musicProgress;
 
     private String lastMediaKey = "";
     private Boolean lastPlaying;
-    private int tick;
 
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
+            // Sem barra de progresso: basta conferir a música a cada 2 segundos.
             updateMedia();
-            if (SystemClock.elapsedRealtime() - lastFix > 6000) showSpeed(-1);
-            if (tick++ % 5 == 0) {
-                updateStatus();
-                updateGeminiDot();
-                maybeRefreshWeather();
-            }
-            handler.postDelayed(this, 1000);
+            handler.postDelayed(this, 2000);
         }
     };
 
@@ -114,29 +97,17 @@ public class MainActivity extends Activity {
         mediaPrefs = getSharedPreferences("media", MODE_PRIVATE);
 
         clock = findViewById(R.id.clock);
-        statusLine = findViewById(R.id.status_line);
-        weatherCity = findViewById(R.id.weather_city);
-        weatherTemp = findViewById(R.id.weather_temp);
-        weatherDesc = findViewById(R.id.weather_desc);
-        speedValue = findViewById(R.id.speed_value);
-        speedUnit = findViewById(R.id.speed_unit);
-        orb = findViewById(R.id.jarvis_mini);
-        geminiDot = findViewById(R.id.gemini_dot);
-        musicSource = findViewById(R.id.music_source);
+        reminderView = findViewById(R.id.reminder);
         musicTitle = findViewById(R.id.music_title);
         musicArtist = findViewById(R.id.music_artist);
-        musicPos = findViewById(R.id.music_pos);
-        musicDur = findViewById(R.id.music_dur);
         allowButton = findViewById(R.id.btn_allow);
         musicIcon = findViewById(R.id.music_icon);
         musicIcon.setClipToOutline(true);
-        musicProgress = findViewById(R.id.music_progress);
         playButton = findViewById(R.id.btn_play);
         map = findViewById(R.id.map);
 
         // Segurar a hora (topo da barra lateral) abre o menu do RClean Car.
-        View header = findViewById(R.id.header_left);
-        header.setOnLongClickListener(v -> {
+        clock.setOnLongClickListener(v -> {
             showAbout();
             return true;
         });
@@ -144,6 +115,7 @@ public class MainActivity extends Activity {
         setupMusicCard();
         setupNavCard();
         setupTiles();
+        setupDestinos();
 
         IntentFilter tf = new IntentFilter(Intent.ACTION_TIME_TICK);
         tf.addAction(Intent.ACTION_TIME_CHANGED);
@@ -151,30 +123,15 @@ public class MainActivity extends Activity {
         registerReceiver(timeReceiver, tf);
         registerReceiver(screenOffReceiver, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
-        // Aura: toque = chamar; segurar = configurações.
-        View mic = findViewById(R.id.btn_jarvis);
-        mic.setOnClickListener(v -> {
-            if (VoskModel.isInstalled(this) || android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
-                startSafely(new Intent(this, AuraActivity.class));
-            } else {
-                startSafely(new Intent(this, AuraSettingsActivity.class));
-            }
-        });
-        mic.setOnLongClickListener(v -> startSafely(new Intent(this, AuraSettingsActivity.class)));
-
         // Início rápido: a tela aparece primeiro; o resto sobe uns segundos depois.
         final Context app = getApplicationContext();
         handler.postDelayed(() -> WifiKeeper.start(app), 1500);
         handler.postDelayed(() -> {
             UpdateJob.schedule(app);
-            bg.execute(() -> {
-                MediaListener.ensureEnabled(app);
-                Aura.grantWithRoot(app);
-                handler.post(() -> Aura.startIfReady(app));
-            });
+            bg.execute(() -> MediaListener.ensureEnabled(app));
         }, 4000);
         handler.postDelayed(this::askLocationOnce, 2500);
-        showWeather();
+        Legacy.cleanup(app);
     }
 
     @Override
@@ -183,12 +140,11 @@ public class MainActivity extends Activity {
         inForeground = true;
         updateClock();
         refreshTiles();
-        orb.setAnimating(true);
+        refreshDestinos();
         map.refreshLocation();
         startGps();
         lastMediaKey = "";
         lastPlaying = null;
-        tick = 0;
         handler.removeCallbacks(ticker);
         handler.post(ticker);
         handler.postDelayed(() -> {
@@ -227,7 +183,6 @@ public class MainActivity extends Activity {
         super.onPause();
         inForeground = false;
         handler.removeCallbacks(ticker);
-        orb.setAnimating(false);
         stopGps();
     }
 
@@ -260,81 +215,18 @@ public class MainActivity extends Activity {
         return String.format(PT_BR, "%.1f", mi.availMem / 1024.0 / 1024.0 / 1024.0);
     }
 
-    private void updateStatus() {
-        boolean wifi = false;
-        try {
-            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-            for (Network n : cm.getAllNetworks()) {
-                NetworkCapabilities nc = cm.getNetworkCapabilities(n);
-                if (nc != null && nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    wifi = true;
-                    break;
-                }
-            }
-        } catch (Exception ignored) { }
-        boolean bt = false;
-        try {
-            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-            bt = a != null && a.isEnabled();
-        } catch (Exception ignored) { }
-        String line = getString(wifi ? R.string.status_wifi : R.string.status_no_wifi);
-        if (bt) line += " · " + getString(R.string.status_bt);
-        statusLine.setText(line);
-    }
-
-    private boolean hasNetwork() {
-        try {
-            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
-            Network n = cm.getActiveNetwork();
-            NetworkCapabilities nc = n != null ? cm.getNetworkCapabilities(n) : null;
-            return nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /** Pontinho do orbe: azul = Gemini pronto; cinza = sem chave ou sem internet. */
-    private void updateGeminiDot() {
-        boolean on = Aura.hasOnline(this) && hasNetwork();
-        ((android.graphics.drawable.GradientDrawable) geminiDot.getBackground().mutate())
-                .setColor(getColor(on ? R.color.accent : R.color.dot_off));
-        findViewById(R.id.btn_jarvis).setContentDescription(getString(on ? R.string.gemini_dot_on : R.string.gemini_dot_off));
-    }
-
-    // ---------- clima e velocidade ----------
-
-    private void showWeather() {
-        weatherCity.setText(Weather.city(this));
-        if (Weather.has(this)) {
-            weatherTemp.setText(Weather.temp(this));
-            weatherDesc.setText(Weather.describe(this));
-        }
-    }
-
-    /** No máximo a cada 30 minutos, com a última posição do mapa. */
-    private void maybeRefreshWeather() {
-        if (!Weather.isDue(this) || Double.isNaN(map.lat()) || !hasNetwork()) return;
-        final double la = map.lat(), lo = map.lon();
-        final Context app = getApplicationContext();
-        bg.execute(() -> {
-            if (Weather.refresh(app, la, lo)) handler.post(this::showWeather);
-        });
-    }
-
     private final android.location.LocationListener gpsListener = new android.location.LocationListener() {
         @Override
         public void onLocationChanged(android.location.Location l) {
-            lastFix = SystemClock.elapsedRealtime();
-            showSpeed(l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
             map.moveTo(l); // só redesenha o mapa se o carro andou
         }
 
         @Override public void onStatusChanged(String p, int s, Bundle e) { }
         @Override public void onProviderEnabled(String p) { }
-        @Override public void onProviderDisabled(String p) { showSpeed(-1); }
+        @Override public void onProviderDisabled(String p) { }
     };
 
-    /** GPS só enquanto a tela inicial está aberta (1 leitura por segundo). */
+    /** GPS só para o pontinho do mapa: a cada 5 s ou 30 m, e só com a tela inicial aberta. */
     @SuppressWarnings("MissingPermission")
     private void startGps() {
         if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
@@ -342,7 +234,7 @@ public class MainActivity extends Activity {
         try {
             if (gps == null) gps = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
             if (gps.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER)) {
-                gps.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 1000, 0,
+                gps.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 5000, 30,
                         gpsListener, Looper.getMainLooper());
             }
         } catch (Exception ignored) { }
@@ -354,14 +246,148 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
-    private int shownSpeed = Integer.MIN_VALUE;
+    // ---------- destinos e lembretes ----------
 
-    private void showSpeed(float kmh) {
-        int v = kmh < 0 ? -1 : (kmh < 3 ? 0 : Math.round(kmh));
-        if (v == shownSpeed) return;
-        shownSpeed = v;
-        speedValue.setText(v < 0 ? "--" : String.valueOf(v));
-        speedUnit.setText(v < 0 ? R.string.speed_no_gps : R.string.speed_unit);
+    private void setupDestinos() {
+        for (int i = 0; i < DEST_IDS.length; i++) {
+            final int idx = i;
+            View b = findViewById(DEST_IDS[i]);
+            b.setOnClickListener(v -> goTo(idx));
+            b.setOnLongClickListener(v -> {
+                editDestino(idx);
+                return true;
+            });
+        }
+        reminderView.setOnClickListener(v -> showLembretes());
+    }
+
+    private void refreshDestinos() {
+        for (int i = 0; i < DEST_IDS.length; i++) {
+            TextView b = findViewById(DEST_IDS[i]);
+            b.setText(Destinos.name(this, i));
+        }
+        Lembretes.Item it = Lembretes.urgent(this);
+        if (it == null) {
+            reminderView.setVisibility(View.GONE);
+        } else {
+            boolean late = Lembretes.daysLeft(it) < 0;
+            int color = getColor(late ? R.color.danger : R.color.accent);
+            reminderView.setText(it.nome + " " + Lembretes.when(it));
+            reminderView.setTextColor(color);
+            reminderView.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(color));
+            reminderView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void goTo(int i) {
+        Intent it = Destinos.wazeIntent(this, i);
+        if (it == null) {
+            editDestino(i); // ainda sem endereço: pede agora
+            return;
+        }
+        if (!startSafely(it)) Toast.makeText(this, R.string.waze_missing, Toast.LENGTH_SHORT).show();
+    }
+
+    private void editDestino(final int i) {
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+        final android.widget.EditText name = new android.widget.EditText(this);
+        name.setHint(R.string.dest_name_hint);
+        name.setSingleLine(true);
+        name.setText(Destinos.name(this, i));
+        final android.widget.EditText addr = new android.widget.EditText(this);
+        addr.setHint(Destinos.usesWazeFavorite(i) ? R.string.dest_addr_hint_fav : R.string.dest_addr_hint);
+        addr.setText(Destinos.address(this, i));
+        box.addView(name);
+        box.addView(addr);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.dest_edit_title)
+                .setView(box)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    Destinos.save(this, i, name.getText().toString(), addr.getText().toString());
+                    refreshDestinos();
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    /** Lista de lembretes: tocar num item = feito / nova data / apagar; botão para adicionar. */
+    private void showLembretes() {
+        final List<Lembretes.Item> list = Lembretes.load(this);
+        String[] rows = new String[list.size()];
+        java.text.DateFormat df = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, PT_BR);
+        for (int i = 0; i < list.size(); i++) {
+            Lembretes.Item it = list.get(i);
+            rows[i] = it.nome + " · " + df.format(new Date(it.data)) + " (" + Lembretes.when(it) + ")";
+        }
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(R.string.rem_title)
+                .setPositiveButton(R.string.rem_add, (d, w) -> addLembrete())
+                .setNegativeButton(R.string.close, null);
+        if (list.isEmpty()) b.setMessage(R.string.rem_empty);
+        else b.setItems(rows, (d, which) -> lembreteOptions(list, which));
+        b.show();
+    }
+
+    private void lembreteOptions(final List<Lembretes.Item> list, final int which) {
+        final Lembretes.Item it = list.get(which);
+        String[] opts = {getString(R.string.rem_done), getString(R.string.rem_delete)};
+        new AlertDialog.Builder(this)
+                .setTitle(it.nome)
+                .setItems(opts, (d, w) -> {
+                    if (w == 0) {
+                        pickDate(it.data, day -> {
+                            it.data = day;
+                            Lembretes.save(this, list);
+                            refreshDestinos();
+                        });
+                    } else {
+                        list.remove(which);
+                        Lembretes.save(this, list);
+                        refreshDestinos();
+                    }
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void addLembrete() {
+        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        final android.widget.EditText name = new android.widget.EditText(this);
+        name.setHint(R.string.rem_name_hint);
+        name.setSingleLine(true);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(name);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rem_add)
+                .setView(box)
+                .setPositiveButton(R.string.rem_pick_date, (d, w) -> {
+                    final String n = name.getText().toString().trim();
+                    if (n.isEmpty()) return;
+                    pickDate(Lembretes.today(), day -> {
+                        List<Lembretes.Item> list = Lembretes.load(this);
+                        list.add(new Lembretes.Item(n, day));
+                        Lembretes.save(this, list);
+                        refreshDestinos();
+                    });
+                })
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private interface DayPicked {
+        void onDay(long day);
+    }
+
+    private void pickDate(long start, DayPicked cb) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.setTimeInMillis(Math.max(start, Lembretes.today()));
+        new android.app.DatePickerDialog(this, (v, y, m, dd) -> cb.onDay(Lembretes.day(y, m, dd)),
+                cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH),
+                cal.get(java.util.Calendar.DAY_OF_MONTH)).show();
     }
 
     // ---------- música ----------
@@ -377,8 +403,6 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.btn_prev).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.btn_next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
-        findViewById(R.id.btn_rew).setOnClickListener(v -> seekBy(-10000));
-        findViewById(R.id.btn_ff).setOnClickListener(v -> seekBy(10000));
         playButton.setOnClickListener(v -> {
             MediaController mc = currentController();
             if (mc != null) {
@@ -464,7 +488,6 @@ public class MainActivity extends Activity {
 
         if (!key.equals(lastMediaKey)) {
             lastMediaKey = key;
-            musicSource.setText(getString(R.string.playing_now, appLabel));
             musicTitle.setText(title != null ? title : appLabel);
             String album = md != null ? md.getString(MediaMetadata.METADATA_KEY_ALBUM) : null;
             String sub = artist != null ? artist : "";
@@ -485,24 +508,6 @@ public class MainActivity extends Activity {
 
         boolean playing = isPlaying(mc);
         setPlayIcon(playing);
-
-        long duration = md != null ? md.getLong(MediaMetadata.METADATA_KEY_DURATION) : 0;
-        PlaybackState st = mc.getPlaybackState();
-        if (st != null && duration > 0) {
-            long pos = st.getPosition();
-            if (playing && st.getLastPositionUpdateTime() > 0) {
-                pos += (long) ((SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime())
-                        * st.getPlaybackSpeed());
-            }
-            pos = Math.max(0, Math.min(duration, pos));
-            musicProgress.setProgress((int) (pos * 1000 / duration));
-            musicPos.setText(formatTime(pos));
-            musicDur.setText(formatTime(duration));
-        } else {
-            musicProgress.setProgress(0);
-            musicPos.setText("");
-            musicDur.setText("");
-        }
     }
 
     /** Sem sessão ativa: mostra a última música tocada (ou o convite para tocar). */
@@ -510,25 +515,18 @@ public class MainActivity extends Activity {
         String key = "idle|" + allowed;
         if (key.equals(lastMediaKey)) return;
         lastMediaKey = key;
-        musicProgress.setProgress(0);
-        musicPos.setText("");
-        musicDur.setText("");
-
         String title = mediaPrefs.getString("title", null);
         String pkg = mediaPrefs.getString("pkg", null);
         if (!allowed) {
-            musicSource.setText(getString(R.string.playing_now, shortcuts.label(Shortcuts.MUSIC)));
             musicTitle.setText(R.string.nothing_playing);
             musicArtist.setText(R.string.allow_music_hint);
             setArtPlaceholder(shortcuts.icon(Shortcuts.MUSIC));
         } else if (title != null && pkg != null) {
-            musicSource.setText(getString(R.string.last_played, shortLabel(pkg)));
             musicTitle.setText(title);
             String artist = mediaPrefs.getString("artist", null);
             musicArtist.setText(artist != null ? artist : "");
             setArtPlaceholder(appIconOr(pkg));
         } else {
-            musicSource.setText(getString(R.string.playing_now, shortcuts.label(Shortcuts.MUSIC)));
             musicTitle.setText(R.string.nothing_playing);
             musicArtist.setText(R.string.tap_to_open);
             setArtPlaceholder(shortcuts.icon(Shortcuts.MUSIC));
@@ -559,11 +557,6 @@ public class MainActivity extends Activity {
     private Drawable appIconOr(String pkg) {
         Drawable d = pkg != null ? AppList.iconOf(this, pkg) : null;
         return d != null ? d : shortcuts.icon(Shortcuts.MUSIC);
-    }
-
-    private static String formatTime(long ms) {
-        long s = ms / 1000;
-        return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
     }
 
     private void setPlayIcon(boolean playing) {
@@ -607,19 +600,6 @@ public class MainActivity extends Activity {
             map.refreshLocation();
             startGps();
         }
-    }
-
-    private void seekBy(long deltaMs) {
-        MediaController mc = currentController();
-        if (mc == null) return;
-        PlaybackState st = mc.getPlaybackState();
-        if (st == null) return;
-        long pos = st.getPosition();
-        if (st.getState() == PlaybackState.STATE_PLAYING && st.getLastPositionUpdateTime() > 0) {
-            pos += (long) ((SystemClock.elapsedRealtime() - st.getLastPositionUpdateTime()) * st.getPlaybackSpeed());
-        }
-        mc.getTransportControls().seekTo(Math.max(0, pos + deltaMs));
-        handler.postDelayed(this::updateMedia, 300);
     }
 
     // ---------- atalhos ----------
@@ -753,7 +733,7 @@ public class MainActivity extends Activity {
         final Context app = getApplicationContext();
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME)
-                .setMessage(getString(R.string.about_ram, freeRam()) + "\n\n" + getString(R.string.about_msg))
+                .setMessage(getString(R.string.about_ram, freeRam()) + "\n\n" + getString(R.string.about_msg_08))
                 .setPositiveButton(R.string.update_now, (d, w) -> {
                     Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show();
                     bg.execute(() -> {
@@ -792,7 +772,7 @@ public class MainActivity extends Activity {
                 getString(R.string.debloat_title),
                 getString(R.string.reenable),
                 getString(R.string.allow_music),
-                getString(R.string.label_jarvis),
+                getString(R.string.rem_title),
                 getString(WifiKeeper.isEnabled(app) ? R.string.wifi_keep_on : R.string.wifi_keep_off),
                 getString(BluetoothAutoPlay.isEnabled(app) ? R.string.bt_autoplay_on : R.string.bt_autoplay_off),
                 getString(BluetoothAutoPlay.isAutoOpen(app) ? R.string.aa_open_on : R.string.aa_open_off),
@@ -813,7 +793,7 @@ public class MainActivity extends Activity {
                     } else if (which == 2) {
                         allowButton.performClick();
                     } else if (which == 3) {
-                        startSafely(new Intent(this, AuraSettingsActivity.class));
+                        showLembretes();
                     } else if (which == 4) {
                         boolean on = !WifiKeeper.isEnabled(app);
                         WifiKeeper.setEnabled(app, on);

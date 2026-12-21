@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * Grade de apps (v0.7): primeiro os atalhos do carro (Telefone, Música, Waze, Mensagens,
- * Vídeos, Rádio, Android Auto, Aura), depois todos os apps. Toque abre; segurar abre os
+ * Android Auto, Vídeos, Rádio, Bluetooth), depois todos os apps. Toque abre; segurar abre os
  * detalhes do app.
  */
 public class AppsActivity extends Activity {
@@ -90,15 +90,13 @@ public class AppsActivity extends Activity {
     private List<AppList.Entry> carShortcuts() {
         Shortcuts sc = new Shortcuts(this);
         List<AppList.Entry> out = new ArrayList<>();
-        String[] slots = {Shortcuts.PHONE, Shortcuts.MUSIC, Shortcuts.NAV, Shortcuts.MESSAGES,
-                Shortcuts.VIDEOS, Shortcuts.RADIO, Shortcuts.AUTO};
+        String[] slots = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.AUTO, Shortcuts.VIDEOS,
+                Shortcuts.RADIO, Shortcuts.BLUETOOTH};
         for (String slot : slots) {
             Intent it = sc.intentFor(slot);
             if (it == null) continue; // app não instalado (ex.: rádio de outra marca)
             out.add(new AppList.Entry(slot, sc.label(slot), sc.icon(slot), it));
         }
-        out.add(new AppList.Entry("aura", getString(R.string.label_jarvis), getDrawable(R.drawable.ic_tile_aura),
-                new Intent(this, AuraActivity.class)));
         return out;
     }
 

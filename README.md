@@ -3,47 +3,30 @@
 Tela inicial (launcher) leve para central multimídia Android de carro, no estilo do RClean TV.
 Feito para a Soarfly "8+128" (chip 8239, Android 10 real, 32 bits, com root de fábrica).
 
-## O que tem
+## O que tem (0.8)
 
-- **Tela inicial escura** com hora, data, Bluetooth e RAM livre.
-- **Tocando agora**: nome, artista, capa e controles do YouTube Music (ou do que estiver tocando).
-- **Navegação**: toque abre o Waze já com rota para Casa. Segure para abrir o Waze normal.
-- **Atalhos**: Auto/CarPlay, YT Music, Bluetooth, Rádio, Vídeos (VLC) e Apps.
-  Segure qualquer atalho para trocar o app dele.
-- **Limpeza leve**: ao voltar para a tela inicial (no máximo a cada 5 minutos), fecha apps de
-  usuário que ficaram em segundo plano. Não mexe em apps do sistema (MCU, CAN bus, rádio,
-  câmera, Bluetooth, CarPlay) nem no que está tocando.
-- **Vídeos**: lista os vídeos da central e do pendrive por pasta, marca com ⚠ os formatos
-  pesados (VP9, AV1, HEVC) e toca a pasta em sequência. No player, arraste para o lado para
-  passar para o próximo ou voltar.
-- **Desativar apps pesados**: na primeira abertura da 0.2 pergunta se pode desativar Netflix,
-  YouTube, Spotify, Chrome, Maps, HERE WeGo, Net Navi, Deepnity AI e DAB+ (reversível em
-  Mais… > Reativar apps).
-- **Jarvis** (0.3): diga "Jarvis", ele responde e executa comandos por voz — rota no Waze
-  ("quero ir pra casa", "me leva na Pizzaria Tal"), ligações para contatos favoritos, tocar
-  música no YT Music, pausar/próxima/volume e horas. A escuta da palavra usa o **Vosk**
-  (offline, gratuito, Apache 2.0); o modelo em português (~31 MB) é baixado uma vez nas
-  configurações do Jarvis (segure o botão laranja de microfone). O comando usa o
-  reconhecimento do Google quando há internet e o Vosk quando não há.
-- **Visual 0.4**: vidro minimalista em azul-marinho, capa grande da música com 5 controles,
-  **mapa real da região** (OpenStreetMap, tema escuro, © colaboradores do OpenStreetMap) com
-  botão "Ir para casa · Waze", ícones próprios grandes e Jarvis em azul/rosa.
-- **Ao conectar o celular no Bluetooth**, volta a tocar o que estava tocando na central.
+- **Tela simples e leve**, tema dourado (ou Pôr do sol / Oceano em Mais… > Papel de parede),
+  fonte Inter (SIL OFL 1.1, veja `licenses/Inter-OFL.txt`).
+- **Barra lateral**: hora e 4 atalhos — Waze, YT Music, Android Auto e Vídeos — mais o botão de
+  todos os apps (Rádio, Bluetooth e o resto). Segure um atalho para trocar o app dele.
+- **Mapa real da região** (OpenStreetMap, © colaboradores do OpenStreetMap): toque abre o Waze
+  já com rota para Casa; segure para abrir o Waze normal.
+- **Música**: capa, título, artista e anterior / tocar / próxima do que estiver tocando.
+- **Destinos**: Casa, Trabalho e Mãe abrem o Waze já navegando. Casa e Trabalho usam os
+  favoritos do Waze; segure um destino para mudar nome e endereço.
+- **Lembretes do carro** (troca de óleo, revisão, IPVA...): cadastre em Mais… > Lembretes do
+  carro. O aviso aparece embaixo dos destinos quando faltam 15 dias (vermelho se venceu).
+- **Ao conectar o celular no Bluetooth**, volta a tocar o que estava tocando; opcionalmente abre
+  o Android Auto (Mais…).
 - **Wi-Fi sempre ativo**: segura o Wi-Fi acordado e reconecta sozinho (desliga em Mais…).
-- **Importar voz do pendrive**: coloque `vosk-model-small-pt-0.3.zip` na raiz do pendrive.
-- **IA no Jarvis (0.5)**: perguntas livres vão para o Gemini (plano grátis do Google AI Studio);
-  comandos do carro continuam offline. A chave é colada nas configurações do Jarvis e fica só
-  na central. Voz brasileira forçada e indicação do reconhecimento em uso.
-- **Visual 0.6 estilo iOS/CarPlay** em azul: barra lateral fina com hora, Jarvis e atalhos
-  squircle (Android Auto, YT Music, Bluetooth, Rádio, Vídeos, todos os apps); widgets de vidro
-  com mapa, música, **clima** (Open-Meteo, grátis, a cada 30 min) e **velocidade pelo GPS**.
-  Fonte Inter (SIL OFL 1.1, veja `licenses/Inter-OFL.txt`). O pontinho no orbe mostra o Gemini
-  (azul = pronto, cinza = sem chave ou sem internet).
-- **Mais leve (0.6)**: Jarvis em modo econômico (começa 1 min após ligar e não ouve durante
-  vídeos), animações paradas fora da tela inicial, mapa só redesenha quando o carro anda,
-  tela inicial carrega primeiro e o resto depois, "Limpar" nunca fecha o app de música.
+- **Vídeos** em grade, com aviso de formatos pesados e player com arrastar para o lado.
+- **Limpeza leve** de apps em segundo plano (nunca fecha o app de música nem apps do sistema).
+- **Desativar apps pesados** (reversível em Mais… > Reativar apps).
 - **Atualização automática** pelo GitHub (veja abaixo).
-- Segure a **hora** (topo da barra lateral) para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
+- Segure a **hora** para ver a versão, **Atualizar agora**, **Limpar agora** e **Mais…**.
+
+A assistente de voz (Jarvis/Aura), o Telefone e as Mensagens saíram na 0.8: agora ficam no
+celular, pelo Android Auto. Ao atualizar, a central apaga o modelo de voz e a chave do Gemini.
 
 ## Como a atualização automática funciona
 

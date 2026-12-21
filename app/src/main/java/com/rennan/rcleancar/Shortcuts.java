@@ -8,7 +8,7 @@ import android.provider.Settings;
 
 /**
  * Atalhos da barra lateral e da grade de apps. Cada um tem um app padrão e pode ser
- * trocado segurando o botão na tela inicial (Telefone e Mensagens são telas do RClean Car).
+ * trocado segurando o botão na tela inicial.
  */
 final class Shortcuts {
     static final String AUTO = "auto";
@@ -18,8 +18,6 @@ final class Shortcuts {
     static final String VIDEOS = "videos";
     static final String APPS = "apps";
     static final String NAV = "nav";
-    static final String PHONE = "phone";
-    static final String MESSAGES = "messages";
 
     static final String PKG_YT_MUSIC = "com.google.android.apps.youtube.music";
     static final String PKG_WAZE = "com.waze";
@@ -51,8 +49,6 @@ final class Shortcuts {
             case RADIO: return ctx.getString(R.string.label_radio);
             case VIDEOS: return ctx.getString(R.string.label_videos);
             case NAV: return "Waze";
-            case PHONE: return ctx.getString(R.string.phone_title);
-            case MESSAGES: return ctx.getString(R.string.msg_title);
             default: return ctx.getString(R.string.label_apps);
         }
     }
@@ -84,8 +80,6 @@ final class Shortcuts {
             return new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         if (VIDEOS.equals(slot)) return new Intent(ctx, VideosActivity.class);
-        if (PHONE.equals(slot)) return new Intent(ctx, PhoneActivity.class);
-        if (MESSAGES.equals(slot)) return new Intent(ctx, MessagesActivity.class);
         return null;
     }
 
@@ -99,8 +93,6 @@ final class Shortcuts {
             case RADIO: res = R.drawable.ic_tile_radio; break;
             case VIDEOS: res = R.drawable.ic_tile_videos; break;
             case NAV: res = R.drawable.ic_tile_nav; break;
-            case PHONE: res = R.drawable.ic_tile_phone; break;
-            case MESSAGES: res = R.drawable.ic_tile_msg; break;
             default: res = R.drawable.ic_tile_apps; break;
         }
         return ctx.getDrawable(res);

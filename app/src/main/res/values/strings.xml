@@ -217,4 +217,19 @@
     <string name="aa_open_on">Abrir Android Auto ao conectar: ligado</string>
     <string name="aa_open_off">Abrir Android Auto ao conectar: desligado</string>
     <string name="aa_open_on_hint">Ligado. Desative a abertura automática no próprio app do Android Auto para não abrir duas vezes.</string>
+
+    <!-- v0.8: destinos e lembretes -->
+    <string name="about_msg_08">Segure um atalho da barra para trocar o app dele. Segure um destino para mudar o nome ou o endereço.\n\nA central confere atualizações sozinha e instala quando a tela inicial não está aberta e nada está tocando.</string>
+    <string name="save">Salvar</string>
+    <string name="dest_edit_title">Destino</string>
+    <string name="dest_name_hint">Nome (ex.: Casa da mãe)</string>
+    <string name="dest_addr_hint">Endereço (ex.: Rua X, 123, Macapá)</string>
+    <string name="dest_addr_hint_fav">Endereço (vazio = favorito do Waze)</string>
+    <string name="rem_title">Lembretes do carro</string>
+    <string name="rem_add">Adicionar</string>
+    <string name="rem_empty">Nenhum lembrete ainda. Toque em Adicionar (ex.: troca de óleo, revisão, IPVA, licenciamento). O aviso aparece na tela inicial quando faltam 15 dias.</string>
+    <string name="rem_done">Feito: escolher a próxima data</string>
+    <string name="rem_delete">Apagar</string>
+    <string name="rem_name_hint">Nome (ex.: Troca de óleo)</string>
+    <string name="rem_pick_date">Escolher data</string>
 </resources>

@@ -10,7 +10,6 @@ public class BootReceiver extends BroadcastReceiver {
         final Context app = context.getApplicationContext();
         String action = intent.getAction();
         UpdateJob.schedule(app);
-        Aura.startIfReady(app);
 
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             // Central acabou de ligar: bom momento para instalar o que já foi baixado.
@@ -24,6 +23,7 @@ public class BootReceiver extends BroadcastReceiver {
             }).start();
         } else if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             Updater.cleanup(app);
+            Legacy.cleanup(app); // 0.8: apaga o que sobrou da Aura (voz, chave, contatos)
         }
     }
 }

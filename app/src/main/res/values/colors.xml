@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema dourado da Aura (v0.7) -->
+    <!-- Tema dourado (v0.7) -->
     <color name="bg">#FF160F07</color>
     <color name="text">#FFFFF6E6</color>
     <color name="text_secondary">#FFD8BF94</color>
@@ -16,6 +16,7 @@
     <color name="dot_off">#FF6B7C88</color>
 
     <color name="accent_music">#FFF5B841</color>
+    <color name="danger">#FFFF6B5E</color>
     <color name="warning">#FFFAC775</color>
 
     <!-- Aura dourada (mesmas cores da Aura do PC) -->
