@@ -1,151 +1,245 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tela inicial v0.8: simples e leve. Barra lateral com hora e 4 atalhos; mapa, música e destinos. -->
+<!-- Tela inicial v0.9: barra lateral, mapa com navegação do Google Maps, relógio, player e botões rápidos. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_home"
+    android:background="@color/bg"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="10dp">
 
     <!-- ===== Barra lateral ===== -->
     <LinearLayout
-        android:layout_width="76dp"
+        android:layout_width="64dp"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_sidebar"
+        android:background="@drawable/bg_card"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingTop="14dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
 
-        <!-- Segurar a hora abre o menu do RClean Car -->
-        <TextView
-            android:id="@+id/clock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="?android:attr/selectableItemBackground"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp"
-            android:textColor="@color/text"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+        <FrameLayout style="@style/SideSlot">
+            <ImageView
+                android:id="@+id/side_home"
+                style="@style/SideIcon"
+                android:background="@drawable/bg_side_active"
+                android:contentDescription="@string/label_home"
+                android:src="@drawable/ic_side_home" />
+        </FrameLayout>
 
-        <!-- Atalhos (segurar para trocar o app) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
+        <FrameLayout style="@style/SideSlot">
+            <ImageView android:id="@+id/side1" style="@style/SideIcon" />
+        </FrameLayout>
 
-            <FrameLayout style="@style/SideSlot">
-                <ImageView android:id="@+id/side1" style="@style/SideIcon" />
-            </FrameLayout>
+        <FrameLayout style="@style/SideSlot">
+            <ImageView android:id="@+id/side2" style="@style/SideIcon" />
+        </FrameLayout>
 
-            <FrameLayout style="@style/SideSlot">
-                <ImageView android:id="@+id/side2" style="@style/SideIcon" />
-            </FrameLayout>
+        <FrameLayout style="@style/SideSlot">
+            <ImageView android:id="@+id/side3" style="@style/SideIcon" />
+        </FrameLayout>
 
-            <FrameLayout style="@style/SideSlot">
-                <ImageView android:id="@+id/side3" style="@style/SideIcon" />
-            </FrameLayout>
+        <FrameLayout style="@style/SideSlot">
+            <ImageView android:id="@+id/side4" style="@style/SideIcon" />
+        </FrameLayout>
 
-            <FrameLayout style="@style/SideSlot">
-                <ImageView android:id="@+id/side4" style="@style/SideIcon" />
-            </FrameLayout>
-        </LinearLayout>
-
-        <!-- Todos os apps -->
-        <ImageView
-            android:id="@+id/side_apps"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginTop="6dp"
-            android:background="@drawable/bg_apps_circle"
-            android:clickable="true"
-            android:contentDescription="@string/label_apps"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackgroundBorderless"
-            android:scaleType="center"
-            android:src="@drawable/ic_apps_grid" />
+        <FrameLayout style="@style/SideSlot">
+            <ImageView android:id="@+id/side5" style="@style/SideIcon" />
+        </FrameLayout>
     </LinearLayout>
 
-    <!-- ===== Widgets ===== -->
+    <!-- ===== Mapa (toque = abrir o Google Maps) ===== -->
+    <FrameLayout
+        android:id="@+id/card_nav"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1.6"
+        android:background="@drawable/bg_card"
+        android:clickable="true"
+        android:contentDescription="@string/open_maps"
+        android:focusable="true"
+        android:foreground="?android:attr/selectableItemBackground">
+
+        <com.rennan.rcleancar.MapTileView
+            android:id="@+id/map"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- Instrução da navegação do Google Maps (só aparece navegando) -->
+        <LinearLayout
+            android:id="@+id/nav_step"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="12dp"
+            android:background="@drawable/bg_overlay"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/nav_icon"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="10dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/nav_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxWidth="250dp"
+                android:maxLines="3"
+                android:ellipsize="end"
+                android:textColor="@color/text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/nav_eta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="62dp"
+            android:background="@drawable/bg_overlay"
+            android:maxLines="1"
+            android:paddingStart="12dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="5dp"
+            android:textColor="@color/text"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <!-- Buscas rápidas no Google Maps -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/q_gas"
+                style="@style/PlaceChip"
+                android:drawableStart="@drawable/ic_c_gas"
+                android:text="@string/place_gas" />
+
+            <TextView
+                android:id="@+id/q_pizza"
+                style="@style/PlaceChip"
+                android:layout_marginStart="6dp"
+                android:drawableStart="@drawable/ic_c_pizza"
+                android:text="@string/place_pizza" />
+
+            <TextView
+                android:id="@+id/q_grill"
+                style="@style/PlaceChip"
+                android:layout_marginStart="6dp"
+                android:drawableStart="@drawable/ic_c_grill"
+                android:text="@string/place_grill" />
+
+            <TextView
+                android:id="@+id/q_burger"
+                style="@style/PlaceChip"
+                android:layout_marginStart="6dp"
+                android:drawableStart="@drawable/ic_c_burger"
+                android:text="@string/place_burger" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/map_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="1dp"
+            android:text="@string/map_attribution"
+            android:textColor="@color/text_off"
+            android:textSize="8sp" />
+    </FrameLayout>
+
+    <!-- ===== Coluna da direita ===== -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
-        <!-- Mapa real da região: toque = Waze para casa, segurar = abrir o Waze -->
-        <FrameLayout
-            android:id="@+id/card_nav"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.2"
-            android:background="@drawable/bg_glass"
-            android:clickable="true"
-            android:contentDescription="@string/home_sub"
-            android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground">
-
-            <com.rennan.rcleancar.MapTileView
-                android:id="@+id/map"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <TextView
-                android:id="@+id/map_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="16dp"
-                android:layout_marginBottom="10dp"
-                android:text="@string/map_attribution"
-                android:textColor="@color/text_secondary"
-                android:textSize="9sp" />
-        </FrameLayout>
-
+        <!-- Relógio (segurar = menu do RClean Car) -->
         <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="12dp"
+            android:id="@+id/card_clock"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
             android:orientation="vertical">
 
-            <!-- Música: capa, título, artista e 3 controles -->
+            <TextView
+                android:id="@+id/clock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/text"
+                android:textSize="48sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Player -->
+        <LinearLayout
+            android:id="@+id/card_music"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
+            android:layout_weight="1.25"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp">
+
             <LinearLayout
-                android:id="@+id/card_music"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1.3"
-                android:background="@drawable/bg_glass"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?android:attr/selectableItemBackground"
+                android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
+                android:orientation="horizontal">
 
-                <com.rennan.rcleancar.SquareFrame
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent">
-
-                    <ImageView
-                        android:id="@+id/music_icon"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/bg_art"
-                        android:importantForAccessibility="no"
-                        android:scaleType="centerCrop" />
-                </com.rennan.rcleancar.SquareFrame>
+                <ImageView
+                    android:id="@+id/music_icon"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@drawable/bg_art"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -156,14 +250,13 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="@color/text"
-                        android:textSize="17sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/music_artist"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:textColor="@color/text_secondary"
@@ -173,109 +266,100 @@
                         android:id="@+id/btn_allow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="4dp"
                         android:background="@drawable/bg_pill"
-                        android:paddingStart="14dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="6dp"
+                        android:paddingStart="12dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="12dp"
+                        android:paddingBottom="4dp"
                         android:text="@string/allow_music"
                         android:textColor="@color/bg"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <ImageButton
-                            android:id="@+id/btn_prev"
-                            style="@style/MediaButton"
-                            android:contentDescription="Música anterior"
-                            android:src="@android:drawable/ic_media_previous" />
-
-                        <FrameLayout
-                            android:layout_width="0dp"
-                            android:layout_height="match_parent"
-                            android:layout_weight="1">
-
-                            <ImageButton
-                                android:id="@+id/btn_play"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:layout_gravity="center"
-                                android:background="@drawable/bg_play"
-                                android:contentDescription="Tocar ou pausar"
-                                android:foreground="?android:attr/selectableItemBackgroundBorderless"
-                                android:scaleType="center"
-                                android:src="@android:drawable/ic_media_play"
-                                android:tint="@color/bg" />
-                        </FrameLayout>
-
-                        <ImageButton
-                            android:id="@+id/btn_next"
-                            style="@style/MediaButton"
-                            android:contentDescription="Próxima música"
-                            android:src="@android:drawable/ic_media_next" />
-                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Destinos favoritos (toque = Waze navegando; segurar = editar) + aviso de lembrete -->
             <LinearLayout
-                android:id="@+id/card_dest"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_marginTop="12dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass"
-                android:orientation="vertical"
-                android:padding="12dp">
+                android:layout_height="50dp"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:orientation="horizontal">
+                <ImageButton
+                    android:id="@+id/btn_like"
+                    style="@style/MediaButton"
+                    android:contentDescription="Curtir"
+                    android:src="@drawable/ic_m_like" />
 
-                    <TextView
-                        android:id="@+id/dest0"
-                        style="@style/DestChip"
-                        android:drawableTop="@drawable/ic_dest_home" />
+                <ImageButton
+                    android:id="@+id/btn_prev"
+                    style="@style/MediaButton"
+                    android:contentDescription="Música anterior"
+                    android:src="@android:drawable/ic_media_previous" />
 
-                    <TextView
-                        android:id="@+id/dest1"
-                        style="@style/DestChip"
-                        android:layout_marginStart="8dp"
-                        android:drawableTop="@drawable/ic_dest_work" />
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1.2">
 
-                    <TextView
-                        android:id="@+id/dest2"
-                        style="@style/DestChip"
-                        android:layout_marginStart="8dp"
-                        android:drawableTop="@drawable/ic_dest_heart" />
-                </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/btn_play"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_play"
+                        android:contentDescription="Tocar ou pausar"
+                        android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                        android:scaleType="center"
+                        android:src="@android:drawable/ic_media_play"
+                        android:tint="@color/bg" />
+                </FrameLayout>
 
-                <TextView
-                    android:id="@+id/reminder"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:drawableStart="@drawable/ic_bell"
-                    android:drawablePadding="6dp"
-                    android:drawableTint="@color/accent"
-                    android:ellipsize="end"
-                    android:gravity="center_vertical"
-                    android:maxLines="1"
-                    android:textColor="@color/accent"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
+                <ImageButton
+                    android:id="@+id/btn_next"
+                    style="@style/MediaButton"
+                    android:contentDescription="Próxima música"
+                    android:src="@android:drawable/ic_media_next" />
+
+                <ImageButton
+                    android:id="@+id/btn_shuffle"
+                    style="@style/MediaButton"
+                    android:contentDescription="Aleatório"
+                    android:src="@drawable/ic_m_shuffle" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- Botões rápidos -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
+            android:layout_weight="0.85"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/q_wifi"
+                style="@style/QuickToggle"
+                android:drawableTop="@drawable/ic_q_wifi"
+                android:text="@string/q_wifi" />
+
+            <TextView
+                android:id="@+id/q_bt"
+                style="@style/QuickToggle"
+                android:drawableTop="@drawable/ic_q_bt"
+                android:text="@string/q_bt" />
+
+            <TextView
+                android:id="@+id/q_dnd"
+                style="@style/QuickToggle"
+                android:drawableTop="@drawable/ic_q_dnd"
+                android:text="@string/q_dnd" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

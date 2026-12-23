@@ -17,7 +17,7 @@ import java.util.Set;
 /**
  * Limpeza leve: fecha apps de usuário que ficaram em segundo plano.
  * Não mexe em apps do sistema (MCU, CAN bus, rádio, câmera, Bluetooth, CarPlay)
- * nem no que está tocando, no Waze, no YT Music ou nos atalhos da tela.
+ * nem no que está tocando, no Google Maps, no YT Music ou nos atalhos da tela.
  */
 final class Cleaner {
     private static final long MIN_INTERVAL_MS = 5 * 60 * 1000L;
@@ -57,7 +57,7 @@ final class Cleaner {
     private static Set<String> protectedPackages(Context c) {
         Set<String> keep = new HashSet<>();
         keep.add(c.getPackageName());
-        keep.add(Shortcuts.PKG_WAZE);
+        keep.add(Shortcuts.PKG_MAPS); // nunca fecha a navegação
         keep.add(Shortcuts.PKG_YT_MUSIC);
         keep.add("com.termux");
         // Último app de música (o Bluetooth retoma por ele): nunca fecha, para a música não parar.
@@ -65,7 +65,7 @@ final class Cleaner {
         if (lastMedia != null) keep.add(lastMedia);
 
         Shortcuts s = new Shortcuts(c);
-        for (String slot : new String[]{Shortcuts.AUTO, Shortcuts.MUSIC, Shortcuts.BLUETOOTH,
+        for (String slot : new String[]{Shortcuts.NAV, Shortcuts.AUTO, Shortcuts.MUSIC, Shortcuts.BLUETOOTH,
                 Shortcuts.RADIO, Shortcuts.VIDEOS}) {
             String pkg = s.packageFor(slot);
             if (pkg != null) keep.add(pkg);

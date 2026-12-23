@@ -18,9 +18,11 @@ final class Shortcuts {
     static final String VIDEOS = "videos";
     static final String APPS = "apps";
     static final String NAV = "nav";
+    static final String SETTINGS = "settings";
 
     static final String PKG_YT_MUSIC = "com.google.android.apps.youtube.music";
-    static final String PKG_WAZE = "com.waze";
+    static final String PKG_MAPS = "com.google.android.apps.maps";
+    static final String PKG_VLC = "org.videolan.vlc";
 
     // Apps de CarPlay/Android Auto e rádio mais comuns nessas centrais chinesas.
     // Se nenhum for o da sua, segure o botão e escolha.
@@ -48,7 +50,8 @@ final class Shortcuts {
             case BLUETOOTH: return ctx.getString(R.string.label_bt);
             case RADIO: return ctx.getString(R.string.label_radio);
             case VIDEOS: return ctx.getString(R.string.label_videos);
-            case NAV: return "Waze";
+            case NAV: return "Google Maps";
+            case SETTINGS: return ctx.getString(R.string.label_settings);
             default: return ctx.getString(R.string.label_apps);
         }
     }
@@ -61,7 +64,8 @@ final class Shortcuts {
             case AUTO: return firstInstalled(AUTO_CANDIDATES);
             case MUSIC: return AppList.isInstalled(ctx, PKG_YT_MUSIC) ? PKG_YT_MUSIC : null;
             case RADIO: return firstInstalled(RADIO_CANDIDATES);
-            case NAV: return AppList.isInstalled(ctx, PKG_WAZE) ? PKG_WAZE : null;
+            case NAV: return AppList.isInstalled(ctx, PKG_MAPS) ? PKG_MAPS : null;
+            case VIDEOS: return AppList.isInstalled(ctx, PKG_VLC) ? PKG_VLC : null; // sem VLC: tela própria
             default: return null; // Bluetooth usa a tela do sistema; Vídeos usa a tela própria; Apps abre a gaveta
         }
     }
@@ -80,7 +84,28 @@ final class Shortcuts {
             return new Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         if (VIDEOS.equals(slot)) return new Intent(ctx, VideosActivity.class);
+        if (SETTINGS.equals(slot)) return new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return null;
+    }
+
+    /** Ícones da barra lateral (v0.9): desenhos simples coloridos, sem fundo. */
+    Drawable sideIcon(String slot) {
+        int res;
+        switch (slot) {
+            case NAV: res = R.drawable.ic_side_maps; break;
+            case AUTO: res = R.drawable.ic_side_auto; break;
+            case MUSIC: res = R.drawable.ic_side_music; break;
+            case VIDEOS: res = R.drawable.ic_side_vlc; break;
+            case SETTINGS: res = R.drawable.ic_side_settings; break;
+            default: return icon(slot);
+        }
+        return ctx.getDrawable(res);
+    }
+
+    /** O usuário trocou o app deste atalho? (então mostra o ícone do app escolhido) */
+    boolean isCustom(String slot) {
+        String chosen = prefs.getString(slot, null);
+        return chosen != null && AppList.isInstalled(ctx, chosen);
     }
 
     /** Ícones próprios do RClean Car (v0.4), grandes e sem quadrado. */

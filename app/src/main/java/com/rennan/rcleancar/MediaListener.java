@@ -4,10 +4,11 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
 
 /**
- * Deixa o launcher ler a música que está tocando (nome, artista, capa).
- * Desde a 0.8 não lê mais as notificações de mensagens.
+ * Deixa o launcher ler a música que está tocando (nome, artista, capa) e, desde a 0.9,
+ * a navegação do Google Maps (só a notificação fixa dele; nada mais é lido).
  */
 public class MediaListener extends NotificationListenerService {
 
@@ -23,5 +24,23 @@ public class MediaListener extends NotificationListenerService {
         if (isEnabled(c)) return;
         ComponentName cn = new ComponentName(c, MediaListener.class);
         Root.run("cmd notification allow_listener " + cn.flattenToString(), 20);
+    }
+
+    @Override
+    public void onListenerConnected() {
+        try {
+            StatusBarNotification[] all = getActiveNotifications();
+            if (all != null) for (StatusBarNotification sbn : all) if (NavInfo.isNav(sbn)) NavInfo.update(sbn);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        if (NavInfo.isNav(sbn)) NavInfo.update(sbn);
+    }
+
+    @Override
+    public void onNotificationRemoved(StatusBarNotification sbn) {
+        if (NavInfo.isNav(sbn)) NavInfo.clear();
     }
 }

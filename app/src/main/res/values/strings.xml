@@ -232,4 +232,19 @@
     <string name="rem_delete">Apagar</string>
     <string name="rem_name_hint">Nome (ex.: Troca de óleo)</string>
     <string name="rem_pick_date">Escolher data</string>
+
+    <!-- v0.9 -->
+    <string name="label_home">Início</string>
+    <string name="label_settings">Ajustes</string>
+    <string name="open_maps">Abrir o Google Maps</string>
+    <string name="maps_missing">Google Maps não está ativo. Reative pelo ADB: pm enable com.google.android.apps.maps</string>
+    <string name="place_gas">Posto</string>
+    <string name="place_pizza">Pizzaria</string>
+    <string name="place_grill">Churrascaria</string>
+    <string name="place_burger">Hamburgueria</string>
+    <string name="q_wifi">Wi-Fi</string>
+    <string name="q_bt">Bluetooth</string>
+    <string name="q_dnd">Não Perturbe</string>
+    <string name="dnd_permission">Para ligar o Não Perturbe, permita o RClean Car na próxima tela.</string>
+    <string name="about_msg_09">Segure um atalho da barra para trocar o app dele.\n\nQuando o Google Maps estiver navegando, a próxima manobra, o tempo e a distância aparecem no mapa. As notificações do Maps precisam estar ligadas.\n\nA central confere atualizações sozinha e instala quando a tela inicial não está aberta e nada está tocando.</string>
 </resources>

@@ -16,19 +16,19 @@ import java.util.regex.Pattern;
  * Usa "pm disable-user" via root, então dá para reativar depois.
  */
 final class Debloat {
-    /** Nomes como aparecem na gaveta da central (aprovados em 07/12/2026). */
+    /** Nomes como aparecem na gaveta da central (aprovados em 07/12/2026; 0.9: Waze no lugar do Maps). */
     private static final Set<String> LABELS = new HashSet<>(Arrays.asList(
-            "netflix", "youtube", "spotify", "chrome", "maps",
+            "netflix", "youtube", "spotify", "chrome", "waze",
             "here wego", "net navi", "deepnity ai", "dab+"));
 
     /** Pacotes conhecidos dos mesmos apps, caso o nome na gaveta seja diferente. */
     private static final Set<String> PACKAGES = new HashSet<>(Arrays.asList(
             "com.netflix.mediaclient", "com.google.android.youtube", "com.spotify.music",
-            "com.android.chrome", "com.google.android.apps.maps", "com.here.app.maps"));
+            "com.android.chrome", "com.waze", "com.here.app.maps"));
 
     /** Nunca desativar estes, mesmo que o nome bata. */
     private static final Set<String> NEVER = new HashSet<>(Arrays.asList(
-            Shortcuts.PKG_YT_MUSIC, Shortcuts.PKG_WAZE, "org.videolan.vlc", "com.android.vending",
+            Shortcuts.PKG_YT_MUSIC, Shortcuts.PKG_MAPS, "org.videolan.vlc", "com.android.vending",
             "com.android.settings", "com.termux"));
 
     private static final Pattern SAFE_PKG = Pattern.compile("^[A-Za-z0-9_.]+$");

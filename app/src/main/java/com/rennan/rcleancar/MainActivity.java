@@ -24,7 +24,6 @@ import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -42,10 +41,13 @@ public class MainActivity extends Activity {
     /** Usado pelo Updater para não reinstalar com a tela inicial aberta. */
     static volatile boolean inForeground;
 
-    /** Barra lateral (v0.8): Waze, Música, Android Auto, Vídeos + todos os apps. */
-    private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4};
-    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.MUSIC, Shortcuts.AUTO, Shortcuts.VIDEOS};
-    private static final int[] DEST_IDS = {R.id.dest0, R.id.dest1, R.id.dest2};
+    /** Barra lateral (v0.9): Início + Google Maps, Android Auto, YT Music, VLC e Ajustes. */
+    private static final int[] TILE_IDS = {R.id.side1, R.id.side2, R.id.side3, R.id.side4, R.id.side5};
+    private static final String[] TILE_SLOTS = {Shortcuts.NAV, Shortcuts.AUTO, Shortcuts.MUSIC,
+            Shortcuts.VIDEOS, Shortcuts.SETTINGS};
+    /** Buscas rápidas no Google Maps (lugares perto de você). */
+    private static final int[] PLACE_IDS = {R.id.q_gas, R.id.q_pizza, R.id.q_grill, R.id.q_burger};
+    private static final String[] PLACE_QUERIES = {"posto de combustível", "pizzaria", "churrascaria", "hamburgueria"};
     private static final Locale PT_BR = new Locale("pt", "BR");
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -53,7 +55,11 @@ public class MainActivity extends Activity {
     private Shortcuts shortcuts;
     private SharedPreferences mediaPrefs;
 
-    private TextView clock, reminderView;
+    private TextView clock, dateView, navText, navEta, qWifi, qBt, qDnd;
+    private View navStep;
+    private ImageView navIcon;
+    private ImageButton likeButton, shuffleButton;
+    private long shownNav = -1;
     private android.location.LocationManager gps;
     private TextView musicTitle, musicArtist, allowButton;
     private ImageView musicIcon;
@@ -66,8 +72,10 @@ public class MainActivity extends Activity {
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            // Sem barra de progresso: basta conferir a música a cada 2 segundos.
+            // Sem barra de progresso: basta conferir música, navegação e botões a cada 2 segundos.
             updateMedia();
+            updateNav();
+            updateQuick();
             handler.postDelayed(this, 2000);
         }
     };
@@ -92,12 +100,20 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        applyWallpaper();
         shortcuts = new Shortcuts(this);
         mediaPrefs = getSharedPreferences("media", MODE_PRIVATE);
 
         clock = findViewById(R.id.clock);
-        reminderView = findViewById(R.id.reminder);
+        dateView = findViewById(R.id.date);
+        navStep = findViewById(R.id.nav_step);
+        navText = findViewById(R.id.nav_text);
+        navEta = findViewById(R.id.nav_eta);
+        navIcon = findViewById(R.id.nav_icon);
+        likeButton = findViewById(R.id.btn_like);
+        shuffleButton = findViewById(R.id.btn_shuffle);
+        qWifi = findViewById(R.id.q_wifi);
+        qBt = findViewById(R.id.q_bt);
+        qDnd = findViewById(R.id.q_dnd);
         musicTitle = findViewById(R.id.music_title);
         musicArtist = findViewById(R.id.music_artist);
         allowButton = findViewById(R.id.btn_allow);
@@ -106,8 +122,8 @@ public class MainActivity extends Activity {
         playButton = findViewById(R.id.btn_play);
         map = findViewById(R.id.map);
 
-        // Segurar a hora (topo da barra lateral) abre o menu do RClean Car.
-        clock.setOnLongClickListener(v -> {
+        // Segurar o relógio abre o menu do RClean Car.
+        findViewById(R.id.card_clock).setOnLongClickListener(v -> {
             showAbout();
             return true;
         });
@@ -115,7 +131,8 @@ public class MainActivity extends Activity {
         setupMusicCard();
         setupNavCard();
         setupTiles();
-        setupDestinos();
+        setupPlaces();
+        setupQuick();
 
         IntentFilter tf = new IntentFilter(Intent.ACTION_TIME_TICK);
         tf.addAction(Intent.ACTION_TIME_CHANGED);
@@ -140,7 +157,7 @@ public class MainActivity extends Activity {
         inForeground = true;
         updateClock();
         refreshTiles();
-        refreshDestinos();
+        shownNav = -1;
         map.refreshLocation();
         startGps();
         lastMediaKey = "";
@@ -201,11 +218,14 @@ public class MainActivity extends Activity {
         // É a tela inicial: "voltar" não faz nada.
     }
 
-    // ---------- barra lateral: hora e status ----------
+    // ---------- relógio ----------
 
     private void updateClock() {
+        Date now = new Date();
         String pattern = DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm";
-        clock.setText(new SimpleDateFormat(pattern, PT_BR).format(new Date()));
+        clock.setText(new SimpleDateFormat(pattern, PT_BR).format(now));
+        String d = new SimpleDateFormat("EEEE, d 'de' MMMM", PT_BR).format(now);
+        dateView.setText(Character.toUpperCase(d.charAt(0)) + d.substring(1));
     }
 
     private String freeRam() {
@@ -246,148 +266,112 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
-    // ---------- destinos e lembretes ----------
+    // ---------- buscas rápidas no mapa ----------
 
-    private void setupDestinos() {
-        for (int i = 0; i < DEST_IDS.length; i++) {
-            final int idx = i;
-            View b = findViewById(DEST_IDS[i]);
-            b.setOnClickListener(v -> goTo(idx));
-            b.setOnLongClickListener(v -> {
-                editDestino(idx);
-                return true;
-            });
-        }
-        reminderView.setOnClickListener(v -> showLembretes());
-    }
-
-    private void refreshDestinos() {
-        for (int i = 0; i < DEST_IDS.length; i++) {
-            TextView b = findViewById(DEST_IDS[i]);
-            b.setText(Destinos.name(this, i));
-        }
-        Lembretes.Item it = Lembretes.urgent(this);
-        if (it == null) {
-            reminderView.setVisibility(View.GONE);
-        } else {
-            boolean late = Lembretes.daysLeft(it) < 0;
-            int color = getColor(late ? R.color.danger : R.color.accent);
-            reminderView.setText(it.nome + " " + Lembretes.when(it));
-            reminderView.setTextColor(color);
-            reminderView.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(color));
-            reminderView.setVisibility(View.VISIBLE);
+    private void setupPlaces() {
+        for (int i = 0; i < PLACE_IDS.length; i++) {
+            final String q = PLACE_QUERIES[i];
+            findViewById(PLACE_IDS[i]).setOnClickListener(v -> searchNearby(q));
         }
     }
 
-    private void goTo(int i) {
-        Intent it = Destinos.wazeIntent(this, i);
-        if (it == null) {
-            editDestino(i); // ainda sem endereço: pede agora
+    /** Abre o Google Maps já com a lista do que tem perto (avaliação, horário e rota). */
+    private void searchNearby(String query) {
+        double la = map.lat(), lo = map.lon();
+        String where = Double.isNaN(la) ? "0,0" : String.format(Locale.US, "%.5f,%.5f", la, lo);
+        Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + where + "?q=" + Uri.encode(query)));
+        it.setPackage(Shortcuts.PKG_MAPS);
+        it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (!startSafely(it)) Toast.makeText(this, R.string.maps_missing, Toast.LENGTH_LONG).show();
+    }
+
+    // ---------- navegação do Google Maps no card do mapa ----------
+
+    private void updateNav() {
+        long v = NavInfo.version;
+        if (v == shownNav) return;
+        shownNav = v;
+        if (!NavInfo.active()) {
+            navStep.setVisibility(View.GONE);
+            navEta.setVisibility(View.GONE);
             return;
         }
-        if (!startSafely(it)) Toast.makeText(this, R.string.waze_missing, Toast.LENGTH_SHORT).show();
-    }
-
-    private void editDestino(final int i) {
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setPadding(pad, pad / 2, pad, 0);
-        final android.widget.EditText name = new android.widget.EditText(this);
-        name.setHint(R.string.dest_name_hint);
-        name.setSingleLine(true);
-        name.setText(Destinos.name(this, i));
-        final android.widget.EditText addr = new android.widget.EditText(this);
-        addr.setHint(Destinos.usesWazeFavorite(i) ? R.string.dest_addr_hint_fav : R.string.dest_addr_hint);
-        addr.setText(Destinos.address(this, i));
-        box.addView(name);
-        box.addView(addr);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.dest_edit_title)
-                .setView(box)
-                .setPositiveButton(R.string.save, (d, w) -> {
-                    Destinos.save(this, i, name.getText().toString(), addr.getText().toString());
-                    refreshDestinos();
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
-    }
-
-    /** Lista de lembretes: tocar num item = feito / nova data / apagar; botão para adicionar. */
-    private void showLembretes() {
-        final List<Lembretes.Item> list = Lembretes.load(this);
-        String[] rows = new String[list.size()];
-        java.text.DateFormat df = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, PT_BR);
-        for (int i = 0; i < list.size(); i++) {
-            Lembretes.Item it = list.get(i);
-            rows[i] = it.nome + " · " + df.format(new Date(it.data)) + " (" + Lembretes.when(it) + ")";
+        navText.setText(NavInfo.step);
+        Drawable d = NavInfo.iconDrawable(this);
+        navIcon.setImageDrawable(d);
+        navIcon.setVisibility(d != null ? View.VISIBLE : View.GONE);
+        navStep.setVisibility(View.VISIBLE);
+        String eta = NavInfo.eta;
+        if (eta != null) {
+            navEta.setText(eta);
+            navEta.setVisibility(View.VISIBLE);
+        } else {
+            navEta.setVisibility(View.GONE);
         }
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
-                .setTitle(R.string.rem_title)
-                .setPositiveButton(R.string.rem_add, (d, w) -> addLembrete())
-                .setNegativeButton(R.string.close, null);
-        if (list.isEmpty()) b.setMessage(R.string.rem_empty);
-        else b.setItems(rows, (d, which) -> lembreteOptions(list, which));
-        b.show();
     }
 
-    private void lembreteOptions(final List<Lembretes.Item> list, final int which) {
-        final Lembretes.Item it = list.get(which);
-        String[] opts = {getString(R.string.rem_done), getString(R.string.rem_delete)};
-        new AlertDialog.Builder(this)
-                .setTitle(it.nome)
-                .setItems(opts, (d, w) -> {
-                    if (w == 0) {
-                        pickDate(it.data, day -> {
-                            it.data = day;
-                            Lembretes.save(this, list);
-                            refreshDestinos();
-                        });
-                    } else {
-                        list.remove(which);
-                        Lembretes.save(this, list);
-                        refreshDestinos();
-                    }
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
+    // ---------- botões rápidos: Wi-Fi, Bluetooth, Não Perturbe ----------
+
+    private void setupQuick() {
+        qWifi.setOnClickListener(v -> {
+            // Android 10 não deixa apps ligarem o Wi-Fi: abre o painel rápido do sistema.
+            if (!startSafely(new Intent(Settings.Panel.ACTION_WIFI))) {
+                startSafely(new Intent(Settings.ACTION_WIFI_SETTINGS));
+            }
+        });
+        qWifi.setOnLongClickListener(v -> startSafely(new Intent(Settings.ACTION_WIFI_SETTINGS)));
+        qBt.setOnClickListener(v -> {
+            try {
+                android.bluetooth.BluetoothAdapter a = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+                if (a == null) return;
+                if (a.isEnabled()) a.disable();
+                else a.enable();
+                handler.postDelayed(this::updateQuick, 1500);
+            } catch (Exception e) {
+                startSafely(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+            }
+        });
+        qBt.setOnLongClickListener(v -> startSafely(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        qDnd.setOnClickListener(v -> {
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            if (!nm.isNotificationPolicyAccessGranted()) {
+                Toast.makeText(this, R.string.dnd_permission, Toast.LENGTH_LONG).show();
+                startSafely(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                return;
+            }
+            boolean on = nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
+            try {
+                nm.setInterruptionFilter(on ? android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+                        : android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+            } catch (Exception ignored) { }
+            updateQuick();
+        });
     }
 
-    private void addLembrete() {
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
-        final android.widget.EditText name = new android.widget.EditText(this);
-        name.setHint(R.string.rem_name_hint);
-        name.setSingleLine(true);
-        android.widget.FrameLayout box = new android.widget.FrameLayout(this);
-        box.setPadding(pad, pad / 2, pad, 0);
-        box.addView(name);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.rem_add)
-                .setView(box)
-                .setPositiveButton(R.string.rem_pick_date, (d, w) -> {
-                    final String n = name.getText().toString().trim();
-                    if (n.isEmpty()) return;
-                    pickDate(Lembretes.today(), day -> {
-                        List<Lembretes.Item> list = Lembretes.load(this);
-                        list.add(new Lembretes.Item(n, day));
-                        Lembretes.save(this, list);
-                        refreshDestinos();
-                    });
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
+    private void updateQuick() {
+        boolean wifi = false, bt = false, dnd = false;
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext()
+                    .getSystemService(WIFI_SERVICE);
+            wifi = wm != null && wm.isWifiEnabled();
+        } catch (Exception ignored) { }
+        try {
+            android.bluetooth.BluetoothAdapter a = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+            bt = a != null && a.isEnabled();
+        } catch (Exception ignored) { }
+        try {
+            android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            dnd = nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL;
+        } catch (Exception ignored) { }
+        tintToggle(qWifi, wifi);
+        tintToggle(qBt, bt);
+        tintToggle(qDnd, dnd);
     }
 
-    private interface DayPicked {
-        void onDay(long day);
-    }
-
-    private void pickDate(long start, DayPicked cb) {
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.setTimeInMillis(Math.max(start, Lembretes.today()));
-        new android.app.DatePickerDialog(this, (v, y, m, dd) -> cb.onDay(Lembretes.day(y, m, dd)),
-                cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH),
-                cal.get(java.util.Calendar.DAY_OF_MONTH)).show();
+    private void tintToggle(TextView t, boolean on) {
+        int c = getColor(on ? R.color.accent : R.color.text_off);
+        t.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(c));
+        t.setTextColor(getColor(on ? R.color.text : R.color.text_secondary));
     }
 
     // ---------- música ----------
@@ -403,6 +387,8 @@ public class MainActivity extends Activity {
         });
         findViewById(R.id.btn_prev).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         findViewById(R.id.btn_next).setOnClickListener(v -> mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT));
+        likeButton.setOnClickListener(v -> sendCustom(LIKE_WORDS));
+        shuffleButton.setOnClickListener(v -> sendCustom(SHUFFLE_WORDS));
         playButton.setOnClickListener(v -> {
             MediaController mc = currentController();
             if (mc != null) {
@@ -419,6 +405,34 @@ public class MainActivity extends Activity {
                 updateMedia();
             }, 1500);
         });
+    }
+
+    // Curtir e aleatório: botões extras que o próprio app (YT Music) oferece ao sistema.
+    private static final String[] LIKE_WORDS = {"like", "thumb", "gost", "curt", "favorit"};
+    private static final String[] SHUFFLE_WORDS = {"shuffle", "aleat"};
+
+    private static PlaybackState.CustomAction findCustom(MediaController mc, String[] words) {
+        PlaybackState st = mc != null ? mc.getPlaybackState() : null;
+        if (st == null || st.getCustomActions() == null) return null;
+        for (PlaybackState.CustomAction a : st.getCustomActions()) {
+            String key = (a.getAction() + " " + a.getName()).toLowerCase(Locale.ROOT);
+            if (key.contains("dislike") || key.contains("down") || key.contains("não gost")) continue;
+            for (String w : words) if (key.contains(w)) return a;
+        }
+        return null;
+    }
+
+    private void sendCustom(String[] words) {
+        MediaController mc = currentController();
+        PlaybackState.CustomAction a = findCustom(mc, words);
+        if (a == null) return;
+        mc.getTransportControls().sendCustomAction(a.getAction(), a.getExtras());
+        handler.postDelayed(this::updateMedia, 400);
+    }
+
+    private void updateExtras(MediaController mc) {
+        likeButton.setVisibility(findCustom(mc, LIKE_WORDS) != null ? View.VISIBLE : View.INVISIBLE);
+        shuffleButton.setVisibility(findCustom(mc, SHUFFLE_WORDS) != null ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void openMusicApp() {
@@ -473,6 +487,7 @@ public class MainActivity extends Activity {
         allowButton.setVisibility(allowed ? View.GONE : View.VISIBLE);
         MediaController mc = allowed ? currentController() : null;
 
+        updateExtras(mc);
         if (mc == null) {
             showIdleMedia(allowed);
             setPlayIcon(false);
@@ -569,17 +584,12 @@ public class MainActivity extends Activity {
 
     private void setupNavCard() {
         View card = findViewById(R.id.card_nav);
+        // Toque = abrir o Google Maps (se estiver navegando, volta para a navegação).
         card.setOnClickListener(v -> {
-            Intent it = new Intent(Intent.ACTION_VIEW, Uri.parse("waze://?favorite=home&navigate=yes"));
-            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (!startSafely(it)) Toast.makeText(this, R.string.waze_missing, Toast.LENGTH_SHORT).show();
-        });
-        card.setOnLongClickListener(v -> {
-            Intent it = getPackageManager().getLaunchIntentForPackage(Shortcuts.PKG_WAZE);
+            Intent it = getPackageManager().getLaunchIntentForPackage(Shortcuts.PKG_MAPS);
             if (it == null || !startSafely(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
-                Toast.makeText(this, R.string.waze_missing, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.maps_missing, Toast.LENGTH_LONG).show();
             }
-            return true;
         });
     }
 
@@ -605,7 +615,12 @@ public class MainActivity extends Activity {
     // ---------- atalhos ----------
 
     private void setupTiles() {
-        findViewById(R.id.side_apps).setOnClickListener(v -> open(Shortcuts.APPS));
+        // Início: já está na tela inicial; segurar abre todos os apps.
+        findViewById(R.id.side_home).setOnClickListener(v -> { });
+        findViewById(R.id.side_home).setOnLongClickListener(v -> {
+            open(Shortcuts.APPS);
+            return true;
+        });
         for (int i = 0; i < TILE_IDS.length; i++) {
             final String slot = TILE_SLOTS[i];
             View tile = findViewById(TILE_IDS[i]);
@@ -622,7 +637,10 @@ public class MainActivity extends Activity {
     private void refreshTiles() {
         for (int i = 0; i < TILE_IDS.length; i++) {
             ImageView tile = findViewById(TILE_IDS[i]);
-            tile.setImageDrawable(shortcuts.icon(TILE_SLOTS[i]));
+            String slot = TILE_SLOTS[i];
+            Drawable d = null;
+            if (shortcuts.isCustom(slot)) d = AppList.iconOf(this, shortcuts.packageFor(slot));
+            tile.setImageDrawable(d != null ? d : shortcuts.sideIcon(slot));
             tile.setContentDescription(shortcuts.label(TILE_SLOTS[i]));
         }
     }
@@ -733,7 +751,7 @@ public class MainActivity extends Activity {
         final Context app = getApplicationContext();
         new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME)
-                .setMessage(getString(R.string.about_ram, freeRam()) + "\n\n" + getString(R.string.about_msg_08))
+                .setMessage(getString(R.string.about_ram, freeRam()) + "\n\n" + getString(R.string.about_msg_09))
                 .setPositiveButton(R.string.update_now, (d, w) -> {
                     Toast.makeText(this, R.string.checking, Toast.LENGTH_SHORT).show();
                     bg.execute(() -> {
@@ -749,34 +767,16 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private void applyWallpaper() {
-        View root = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
-        if (root != null) root.setBackground(Wallpaper.make(this));
-    }
-
-    private void pickWallpaper() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.wall_title)
-                .setSingleChoiceItems(Wallpaper.names(this), Wallpaper.index(this), (d, which) -> {
-                    Wallpaper.set(this, Wallpaper.IDS[which]);
-                    applyWallpaper();
-                    d.dismiss();
-                })
-                .setNegativeButton(R.string.close, null)
-                .show();
-    }
-
     private void showMore() {
         final Context app = getApplicationContext();
         String[] items = {
                 getString(R.string.debloat_title),
                 getString(R.string.reenable),
                 getString(R.string.allow_music),
-                getString(R.string.rem_title),
+                getString(R.string.label_apps),
                 getString(WifiKeeper.isEnabled(app) ? R.string.wifi_keep_on : R.string.wifi_keep_off),
                 getString(BluetoothAutoPlay.isEnabled(app) ? R.string.bt_autoplay_on : R.string.bt_autoplay_off),
-                getString(BluetoothAutoPlay.isAutoOpen(app) ? R.string.aa_open_on : R.string.aa_open_off),
-                getString(R.string.wall_title)
+                getString(BluetoothAutoPlay.isAutoOpen(app) ? R.string.aa_open_on : R.string.aa_open_off)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.more)
@@ -793,7 +793,7 @@ public class MainActivity extends Activity {
                     } else if (which == 2) {
                         allowButton.performClick();
                     } else if (which == 3) {
-                        showLembretes();
+                        open(Shortcuts.APPS);
                     } else if (which == 4) {
                         boolean on = !WifiKeeper.isEnabled(app);
                         WifiKeeper.setEnabled(app, on);
@@ -802,12 +802,10 @@ public class MainActivity extends Activity {
                         boolean on = !BluetoothAutoPlay.isEnabled(app);
                         BluetoothAutoPlay.setEnabled(app, on);
                         Toast.makeText(app, on ? R.string.bt_autoplay_on : R.string.bt_autoplay_off, Toast.LENGTH_SHORT).show();
-                    } else if (which == 6) {
+                    } else {
                         boolean on = !BluetoothAutoPlay.isAutoOpen(app);
                         BluetoothAutoPlay.setAutoOpen(app, on);
                         Toast.makeText(app, on ? R.string.aa_open_on_hint : R.string.aa_open_off, Toast.LENGTH_LONG).show();
-                    } else {
-                        pickWallpaper();
                     }
                 })
                 .setNegativeButton(R.string.close, null)
