@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Grade de apps (v0.7): primeiro os atalhos do carro (Maps, Música, Android Auto, Vídeos,
- * Android Auto, Vídeos, Rádio, Bluetooth), depois todos os apps. Toque abre; segurar abre os
+ * Grade de apps: primeiro os atalhos do carro (Maps, Música, Android Auto, Vídeos,
+ * Rádio, Bluetooth), depois todos os apps. Toque abre; segurar abre os
  * detalhes do app.
  */
 public class AppsActivity extends Activity {
