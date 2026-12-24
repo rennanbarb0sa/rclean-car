@@ -55,7 +55,9 @@ public class MainActivity extends Activity {
     private Shortcuts shortcuts;
     private SharedPreferences mediaPrefs;
 
-    private TextView clock, dateView, navText, navEta, qWifi, qBt, qDnd;
+    private TextView clock, dateView, navText, navEta;
+    private ImageView qWifi, qBt, qDnd;
+    private EqualizerView equalizer;
     private View navStep;
     private ImageView navIcon;
     private ImageButton likeButton, shuffleButton;
@@ -114,6 +116,7 @@ public class MainActivity extends Activity {
         qWifi = findViewById(R.id.q_wifi);
         qBt = findViewById(R.id.q_bt);
         qDnd = findViewById(R.id.q_dnd);
+        equalizer = findViewById(R.id.equalizer);
         musicTitle = findViewById(R.id.music_title);
         musicArtist = findViewById(R.id.music_artist);
         allowButton = findViewById(R.id.btn_allow);
@@ -160,6 +163,7 @@ public class MainActivity extends Activity {
         shownNav = -1;
         map.refreshLocation();
         startGps();
+        equalizer.setAnimating(true);
         lastMediaKey = "";
         lastPlaying = null;
         handler.removeCallbacks(ticker);
@@ -201,6 +205,7 @@ public class MainActivity extends Activity {
         inForeground = false;
         handler.removeCallbacks(ticker);
         stopGps();
+        equalizer.setAnimating(false);
     }
 
     @Override
@@ -368,10 +373,8 @@ public class MainActivity extends Activity {
         tintToggle(qDnd, dnd);
     }
 
-    private void tintToggle(TextView t, boolean on) {
-        int c = getColor(on ? R.color.accent : R.color.text_off);
-        t.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(c));
-        t.setTextColor(getColor(on ? R.color.text : R.color.text_secondary));
+    private void tintToggle(ImageView t, boolean on) {
+        t.setImageTintList(android.content.res.ColorStateList.valueOf(getColor(on ? R.color.accent : R.color.text_off)));
     }
 
     // ---------- música ----------
@@ -575,6 +578,7 @@ public class MainActivity extends Activity {
     }
 
     private void setPlayIcon(boolean playing) {
+        equalizer.setPlaying(playing);
         if (lastPlaying != null && lastPlaying == playing) return;
         lastPlaying = playing;
         playButton.setImageResource(playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
